@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `ecverify` will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-17
+
+### Added
+- Core `NationalAnnex` presets (`EN`, `UK`, `DE`, `FR`, `IT`), `CalcStep`, and `CheckResult` with Markdown and JSON export.
+- **EN 1990:** ULS (Eq. 6.10, 6.10a/b) and SLS (Characteristic, Frequent, Quasi-Permanent) load combination generator with Table A1.1 $\psi$ factors.
+- **EN 1992-1-1:** Concrete (C12/15–C50/60) and rebar (B500A/B/C, B450C) models, rectangular RC beam flexure design/check (§6.1), and shear resistance without shear reinforcement (§6.2.2).
+- **EN 1993-1-1:** Steel grades (S235–S460), European IPE/HEA/HEB section catalog, Table 5.2 cross-section classification, and bending/shear interaction checks (§6.2.5, §6.2.6, §6.2.8).
+- **EN 1998-1:** Type 1 and Type 2 horizontal elastic and design response spectra (§3.2.2.2, §3.2.2.5).
+- CLI entrypoint (`ecverify`) and benchmark verification test suite.
