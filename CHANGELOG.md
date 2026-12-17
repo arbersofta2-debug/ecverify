@@ -5,6 +5,15 @@ All notable changes to `ecverify` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- **EN 1997-1 (Annex D):** Drained and undrained shallow foundation bearing resistance (`check_shallow_foundation_bearing`) with eccentricity effective area ($B'$, $L'$) and DA2 $\gamma_{R,v}$ support.
+- **EN 1993-1-1 (§6.3.1):** Steel column flexural buckling (`check_steel_column_buckling`) with automatic Table 6.2 buckling curve selection (`a0`–`d`) and minor-axis inertia $I_z$ for all catalog profiles.
+- **EN 1992-1-1 (§6.2.3):** RC beam shear stirrup design & concrete strut crushing check (`design_rc_beam_stirrups`).
+- End-to-end multi-Eurocode worked example in `examples/building_frame_check.py`.
+- GitHub Issue templates and CI/license badges.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

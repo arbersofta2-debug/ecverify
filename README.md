@@ -1,8 +1,12 @@
 # ecverify
 
+[![CI](https://github.com/arbersofta2-debug/ecverify/actions/workflows/ci.yml/badge.svg)](https://github.com/arbersofta2-debug/ecverify/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 **Zero-dependency, National-Annex-aware Eurocode structural verification and calculation trace engine for Python.**
 
-`ecverify` provides strongly typed, clause-cited structural engineering checks for **EN 1990**, **EN 1992-1-1** (reinforced concrete), **EN 1993-1-1** (structural steel), and **EN 1998-1** (seismic response spectra). Every check returns a structured `CheckResult` with intermediate calculation steps, exact Eurocode clause references, and one-line Markdown or JSON report export.
+`ecverify` provides strongly typed, clause-cited civil & structural engineering checks for **EN 1990**, **EN 1992-1-1** (reinforced concrete), **EN 1993-1-1** (structural steel), **EN 1997-1** (geotechnical shallow foundations), and **EN 1998-1** (seismic response spectra). Every check returns a structured `CheckResult` with intermediate calculation steps, exact Eurocode clause references, and one-line Markdown or JSON report export.
 
 > **Engineering Disclaimer:** `ecverify` is an open-source calculation and verification library. All structural designs must be independently reviewed and approved by a qualified licensed structural engineer in accordance with local regulations and the applicable National Annex.
 

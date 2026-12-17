@@ -339,3 +339,94 @@ def check_rc_beam_shear(
         steps=steps,
         notes=notes,
     )
+
+
+def design_rc_beam_stirrups(
+    v_ed_kn: float,
+    b_w_mm: float,
+    d_mm: float,
+    concrete: Concrete,
+    rebar: RebarSteel,
+    *,
+    cot_theta: float = 2.5,
+    na: NationalAnnex = EN_RECOMMENDED,
+) -> CheckResult:
+    """Design vertical shear stirrups & verify strut crushing V_Rd,max (EN 1992-1-1 §6.2.3)."""
+    if v_ed_kn < 0 or b_w_mm <= 0 or d_mm <= 0:
+        raise ValueError("v_ed_kn must be >= 0 and b_w_mm, d_mm must be > 0.")
+    if not (1.0 <= cot_theta <= 2.5):
+        raise ValueError("cot_theta must be in [1.0, 2.5] per EN 1992-1-1 §6.2.3(2).")
+
+    z_mm = 0.9 * d_mm
+    f_cd = concrete.f_cd_mpa(na)
+    f_ywd = rebar.f_yd_mpa(na)
+    nu_1 = 0.6 * (1.0 - concrete.f_ck_mpa / 250.0)
+    tan_theta = 1.0 / cot_theta
+
+    v_rd_max_kn = (b_w_mm * z_mm * nu_1 * f_cd / (cot_theta + tan_theta)) / 1e3
+    asw_over_s_req_mm2_per_mm = (v_ed_kn * 1e3) / (z_mm * f_ywd * cot_theta)
+    rho_w_min = 0.08 * math.sqrt(concrete.f_ck_mpa) / rebar.f_yk_mpa
+    asw_over_s_min_mm2_per_mm = rho_w_min * b_w_mm
+    asw_over_s_gov_mm2_per_m = max(asw_over_s_req_mm2_per_mm, asw_over_s_min_mm2_per_mm) * 1000.0
+
+    utilization = v_ed_kn / v_rd_max_kn if v_rd_max_kn > 0 else float("inf")
+    passed = v_ed_kn <= v_rd_max_kn
+    s_max_mm = min(0.75 * d_mm, 600.0)
+
+    notes = (
+        f"Required stirrup area per meter: A_sw/s = {asw_over_s_gov_mm2_per_m:.1f} mm^2/m "
+        f"(max longitudinal spacing s_l,max = {s_max_mm:.0f} mm per §9.2.2(6)).",
+    )
+
+    steps = (
+        CalcStep("Inner lever arm", "z", "0.9 * d", z_mm, "mm", "§6.2.3(1)"),
+        CalcStep(
+            "Strength reduction factor", "nu_1", "0.6*(1 - f_ck/250)", nu_1, "-", "Eq. (6.6N)"
+        ),
+        CalcStep(
+            "Strut crushing resistance",
+            "V_Rd,max",
+            "b_w*z*nu_1*f_cd/(cot_theta+tan_theta)",
+            v_rd_max_kn,
+            "kN",
+            "Eq. (6.9)",
+        ),
+        CalcStep(
+            "Required stirrups",
+            "A_sw/s,req",
+            "V_Ed / (z * f_ywd * cot_theta)",
+            asw_over_s_req_mm2_per_mm * 1000.0,
+            "mm^2/m",
+            "Eq. (6.8)",
+        ),
+        CalcStep(
+            "Minimum stirrups",
+            "A_sw/s,min",
+            "0.08 * sqrt(f_ck) / f_yk * b_w",
+            asw_over_s_min_mm2_per_mm * 1000.0,
+            "mm^2/m",
+            "Eq. (9.5N)",
+        ),
+        CalcStep(
+            "Governing stirrups",
+            "A_sw/s",
+            "max(A_sw/s,req, A_sw/s,min)",
+            asw_over_s_gov_mm2_per_m,
+            "mm^2/m",
+            "§6.2.3 / §9.2.2",
+        ),
+    )
+
+    return CheckResult(
+        name="RC Beam Shear Stirrup Design & Strut Check",
+        standard="EN 1992-1-1",
+        clause="§6.2.3 Eq. (6.8/6.9)",
+        demand=v_ed_kn,
+        capacity=v_rd_max_kn,
+        unit="kN",
+        passed=passed,
+        utilization=utilization,
+        national_annex=f"{na.code} ({na.name})",
+        steps=steps,
+        notes=notes,
+    )

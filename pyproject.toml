@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ecverify"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-dependency, National-Annex-aware Eurocode structural verification and calculation trace engine for Python."
 readme = "README.md"
 license = { text = "MIT" }
@@ -19,7 +19,9 @@ keywords = [
     "en1990",
     "en1992",
     "en1993",
+    "en1997",
     "en1998",
+    "geotechnical",
     "reinforced-concrete",
     "structural-steel",
     "seismic",

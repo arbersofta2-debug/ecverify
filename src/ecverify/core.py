@@ -29,6 +29,8 @@ class NationalAnnex:
     gamma_m0: float = 1.00
     gamma_m1: float = 1.00
     gamma_m2: float = 1.25
+    # EN 1997-1 partial bearing resistance factor (DA2 Table A.5)
+    gamma_rv: float = 1.40
 
 
 EN_RECOMMENDED = NationalAnnex(

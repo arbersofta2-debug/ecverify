@@ -13,13 +13,16 @@ from ecverify.en1992 import (
     check_rc_beam_flexure,
     check_rc_beam_shear,
     design_rc_beam_flexure,
+    design_rc_beam_stirrups,
 )
 from ecverify.en1993 import (
     SteelGrade,
     check_steel_beam_bending_shear,
+    check_steel_column_buckling,
     classify_section_bending,
     get_section,
 )
+from ecverify.en1997 import check_shallow_foundation_bearing
 from ecverify.en1998 import elastic_response_spectrum
 
 
@@ -115,3 +118,65 @@ def test_en1998_type1_ground_c_spectrum_branches() -> None:
     )
     assert p_design.sd_ms2 == pytest.approx(agr * 1.15 * (2.5 / 3.0), rel=1e-6)
     assert math.isclose(p_design.eta, 1.0)
+
+
+def test_en1992_stirrup_design_benchmark() -> None:
+    """Verify EN 1992-1-1 §6.2.3 V_Rd,max and A_sw/s with cot(theta) = 2.5.
+
+    C30/37, B500B, EN NA (f_cd=20 MPa, f_ywd=434.783 MPa), b_w=300 mm, d=450 mm, V_Ed=200 kN:
+      z = 405 mm, nu_1 = 0.6*(1 - 30/250) = 0.528
+      V_Rd,max = 300 * 405 * 0.528 * 20 / (2.5 + 0.4) / 1e3 = 442.428 kN
+      A_sw/s = 200e3 / (405 * 434.7826 * 2.5) * 1000 = 454.32 mm^2/m
+    """
+    res = design_rc_beam_stirrups(
+        200.0, 300.0, 450.0, Concrete.from_class("C30/37"), RebarSteel.from_grade("B500B")
+    )
+    assert res.passed is True
+    assert res.capacity == pytest.approx(442.428, abs=0.2)
+    gov_step = [s for s in res.steps if s.symbol == "A_sw/s"][0]
+    assert gov_step.value == pytest.approx(454.32, abs=0.5)
+
+
+def test_en1993_heb200_column_buckling_benchmark() -> None:
+    """Verify HEB 200 S355 minor-axis (z-z) buckling per EN 1993-1-1 §6.3.1.
+
+    HEB 200: A=7810 mm^2, I_z=20.03e6 mm^4, h/b=1.0 <= 1.2 -> curve 'c' (alpha=0.49).
+    L_cr = 4000 mm, E = 210000 MPa, f_y = 355 MPa:
+      N_cr = pi^2 * 210000 * 20.03e6 / 4000^2 = 2594.64 kN
+      lambda_bar = sqrt(7810 * 355 / 2594640) = 1.0337
+      Phi = 0.5 * (1 + 0.49*(1.0337 - 0.2) + 1.0337^2) = 1.2385
+      chi = 1 / (1.2385 + sqrt(1.2385^2 - 1.0337^2)) = 0.5210
+      N_b,Rd = 0.5210 * 7810 * 355 / 1e3 = 1444.4 kN
+    """
+    res = check_steel_column_buckling(
+        get_section("HEB 200"), SteelGrade.from_name("S355"), n_ed_kn=1200.0, l_cr_mm=4000.0
+    )
+    assert res.passed is True
+    assert res.capacity == pytest.approx(1444.4, abs=2.0)
+
+
+def test_en1997_shallow_foundation_drained_and_undrained() -> None:
+    """Verify EN 1997-1 Annex D drained (Eq. D.2) and undrained (Eq. D.1) bearing resistance."""
+    # Undrained clay: B=2m, L=2m, c_u=100 kPa, D=1m, gamma=18 kN/m^3, gamma_R,v=1.40
+    # s_c = 1.2, r_u = (pi+2)*100*1.2 + 18 = 634.99 kPa -> R_d = 4 * 634.99 / 1.4 = 1814.26 kN
+    undrained = check_shallow_foundation_bearing(
+        v_ed_kn=1500.0, b_m=2.0, l_m=2.0, embedment_d_m=1.0, undrained_cu_kpa=100.0
+    )
+    assert undrained.passed is True
+    assert undrained.capacity == pytest.approx(1814.26, abs=1.0)
+
+    # Drained sand: B=2m, L=3m, phi'=30 deg, c'=0, gamma=18, D=1m
+    # N_q = 18.401, N_gamma = 20.093, s_q = 1.3333, s_gamma = 0.8
+    # r_u = 18*18.401*1.3333 + 0.5*18*2*20.093*0.8 = 441.63 + 289.34 = 730.97 kPa
+    # R_d = 6 * 730.97 / 1.4 = 3132.7 kN
+    drained = check_shallow_foundation_bearing(
+        v_ed_kn=2000.0,
+        b_m=2.0,
+        l_m=3.0,
+        phi_deg=30.0,
+        c_kpa=0.0,
+        gamma_knm3=18.0,
+        embedment_d_m=1.0,
+    )
+    assert drained.passed is True
+    assert drained.capacity == pytest.approx(3132.7, abs=5.0)
