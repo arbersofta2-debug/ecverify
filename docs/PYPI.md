@@ -1,5 +1,8 @@
 # ecverify
 
+Use `ecverify review A.csv B.csv --html review.html` for paired, mapped steel
+force schedules. See the [input format and limitations](https://github.com/arbersofta2-debug/ecverify/tree/main/integrations/review).
+
 ecverify runs selected Eurocode structural checks in Python and records calculation traces. It has no runtime dependencies and requires Python 3.10 or newer.
 
 ```sh

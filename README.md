@@ -7,6 +7,9 @@ Run selected Eurocode checks in Python, trace the inputs and calculations, and e
 [![MIT license](docs/assets/badge-mit.png)](LICENSE)
 [![Live playground](docs/assets/badge-playground.png)](https://arbersofta2-debug.github.io/ecverify/)
 
+See the [mapped steel revision review](integrations/review/README.md) for the
+0.7.0 development example and CSV contract.
+
 ## Quick start
 
 Requires Python 3.10 or newer. This example also works with the current PyPI release.

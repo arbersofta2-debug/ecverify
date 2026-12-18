@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import dataclasses
 import json
 import sys
@@ -22,6 +23,7 @@ from ecverify.en1993 import (
 from ecverify.en1998 import elastic_response_spectrum
 from ecverify.gen2 import compare_ec2_shear_generations
 from ecverify.mcp_server import serve_stdio
+from ecverify.review import review
 
 
 def _emit_check(result: CheckResult, fmt: str) -> int:
@@ -126,12 +128,22 @@ def build_parser() -> argparse.ArgumentParser:
     g2.add_argument("--concrete", default="C30/37")
     g2.add_argument("--d-lower", type=float, default=16.0, help="Max aggregate size D_lower [mm]")
 
+    rev = sub.add_parser("review", help="Compare paired steel force CSVs")
+    rev.add_argument("first", type=Path)
+    rev.add_argument("second", type=Path)
+    rev.add_argument("--html", type=Path)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "review":
+        try:
+            return review(args.first, args.second, args.html)
+        except (OSError, ValueError, csv.Error) as error:
+            print(f"Invalid review: {error}", file=sys.stderr)
+            return 2
 
     if args.command == "rc-beam":
         res = check_rc_beam_flexure(
