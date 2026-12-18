@@ -191,8 +191,7 @@ def check_fillet_weld(
 
     return CheckResult(
         name=(
-            f"Fillet Weld Resistance "
-            f"(a={throat_a_mm:.1f}mm, L={length_eff_mm:.0f}mm, {grade.name})"
+            f"Fillet Weld Resistance (a={throat_a_mm:.1f}mm, L={length_eff_mm:.0f}mm, {grade.name})"
         ),
         standard="EN 1993-1-8",
         clause="§4.5.3.3 Eq. (4.3/4.4)",

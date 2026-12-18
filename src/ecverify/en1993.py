@@ -68,153 +68,285 @@ class ISection:
     w_pl_y_mm3: float
     a_vz_mm2: float
 
+    @property
+    def mass_kg_per_m(self) -> float:
+        """Nominal linear mass [kg/m] assuming steel density 7850 kg/m^3."""
+        return self.area_mm2 * 7.85e-3
 
-SECTIONS: dict[str, ISection] = {
-    "IPE 200": ISection(
-        "IPE 200",
-        200,
-        100,
-        5.6,
-        8.5,
-        12,
-        2850,
-        19.43e6,
-        1.42e6,
-        69.8e3,
-        12.99e9,
-        194.3e3,
-        220.6e3,
-        1400,
-    ),
-    "IPE 240": ISection(
-        "IPE 240",
-        240,
-        120,
-        6.2,
-        9.8,
-        15,
-        3910,
-        38.92e6,
-        2.84e6,
-        128.8e3,
-        37.39e9,
-        324.3e3,
-        366.6e3,
-        1914,
-    ),
-    "IPE 300": ISection(
-        "IPE 300",
-        300,
-        150,
-        7.1,
-        10.7,
-        15,
-        5380,
-        83.56e6,
-        6.04e6,
-        201.2e3,
-        125.9e9,
-        557.1e3,
-        628.4e3,
-        2568,
-    ),
-    "IPE 360": ISection(
-        "IPE 360",
-        360,
-        170,
-        8.0,
-        12.7,
-        18,
-        7270,
-        162.7e6,
-        10.43e6,
-        373.2e3,
-        313.6e9,
-        903.6e3,
-        1019.0e3,
-        3514,
-    ),
-    "IPE 400": ISection(
-        "IPE 400",
-        400,
-        180,
-        8.6,
-        13.5,
-        21,
-        8450,
-        231.3e6,
-        13.18e6,
-        510.8e3,
-        490.0e9,
-        1156.0e3,
-        1307.0e3,
-        4269,
-    ),
-    "HEA 200": ISection(
-        "HEA 200",
-        190,
-        200,
-        6.5,
-        10.0,
-        18,
-        5380,
-        36.92e6,
-        13.36e6,
-        209.8e3,
-        108.0e9,
-        388.6e3,
-        429.5e3,
-        1808,
-    ),
-    "HEA 300": ISection(
-        "HEA 300",
-        290,
-        300,
-        8.5,
-        14.0,
-        27,
-        11250,
-        182.6e6,
-        63.10e6,
-        851.7e3,
-        1200.0e9,
-        1260.0e3,
-        1383.0e3,
-        3728,
-    ),
-    "HEB 200": ISection(
-        "HEB 200",
-        200,
-        200,
-        9.0,
-        15.0,
-        18,
-        7810,
-        56.96e6,
-        20.03e6,
-        592.8e3,
-        171.1e9,
-        569.6e3,
-        642.5e3,
-        2483,
-    ),
-    "HEB 300": ISection(
-        "HEB 300",
-        300,
-        300,
-        11.0,
-        19.0,
-        27,
-        14910,
-        251.7e6,
-        85.63e6,
-        1850.0e3,
-        1688.0e9,
-        1678.0e3,
-        1869.0e3,
-        4743,
-    ),
-}
+
+def make_rolled_isection(
+    name: str,
+    h_mm: float,
+    b_mm: float,
+    t_w_mm: float,
+    t_f_mm: float,
+    r_mm: float,
+) -> ISection:
+    """Compute exact EN 10365 / EN 1993-1-1 geometric properties from nominal dimensions."""
+    fillet_area = (4.0 - math.pi) * (r_mm**2)
+    area = 2.0 * b_mm * t_f_mm + (h_mm - 2.0 * t_f_mm) * t_w_mm + fillet_area
+
+    i_y = (
+        (b_mm * (h_mm**3) - (b_mm - t_w_mm) * ((h_mm - 2.0 * t_f_mm) ** 3)) / 12.0
+        + 0.03 * (r_mm**4)
+        + 0.2146 * (r_mm**2) * ((h_mm - 2.0 * t_f_mm - 0.4468 * r_mm) ** 2)
+    )
+    i_z = (
+        (2.0 * t_f_mm * (b_mm**3) + (h_mm - 2.0 * t_f_mm) * (t_w_mm**3)) / 12.0
+        + 0.03 * (r_mm**4)
+        + 0.2146 * (r_mm**2) * ((t_w_mm + 0.4468 * r_mm) ** 2)
+    )
+    w_el_y = 2.0 * i_y / h_mm
+    w_pl_y = (
+        b_mm * t_f_mm * (h_mm - t_f_mm)
+        + 0.25 * t_w_mm * ((h_mm - 2.0 * t_f_mm) ** 2)
+        + 0.4292 * (r_mm**2) * (h_mm - 2.0 * t_f_mm - 0.4468 * r_mm)
+    )
+    a_vz = max(
+        area - 2.0 * b_mm * t_f_mm + (t_w_mm + 2.0 * r_mm) * t_f_mm,
+        (h_mm - 2.0 * t_f_mm) * t_w_mm,
+    )
+    # St. Venant torsion constant I_t (SCI P385 / EN 10365 formulation)
+    d_j = (((r_mm + 0.5 * t_w_mm) ** 2) + ((r_mm + t_f_mm) ** 2) - (r_mm**2)) / (
+        2.0 * r_mm + t_f_mm
+    )
+    alpha_j = (t_w_mm / t_f_mm) * (0.145 + 0.1 * (r_mm / t_f_mm))
+    i_t = (
+        (2.0 / 3.0) * (b_mm - 0.63 * t_f_mm) * (t_f_mm**3)
+        + (1.0 / 3.0) * (h_mm - 2.0 * t_f_mm) * (t_w_mm**3)
+        + 2.0 * alpha_j * (d_j**4)
+    )
+    i_w = 0.25 * i_z * ((h_mm - t_f_mm) ** 2)
+
+    return ISection(
+        name=name,
+        h_mm=h_mm,
+        b_mm=b_mm,
+        t_w_mm=t_w_mm,
+        t_f_mm=t_f_mm,
+        r_mm=r_mm,
+        area_mm2=round(area, 1),
+        i_y_mm4=i_y,
+        i_z_mm4=i_z,
+        i_t_mm4=i_t,
+        i_w_mm6=i_w,
+        w_el_y_mm3=w_el_y,
+        w_pl_y_mm3=w_pl_y,
+        a_vz_mm2=round(a_vz, 1),
+    )
+
+
+# Nominal EN 10365 dimensions: (name, h, b, t_w, t_f, r) across all 54 standard IPE/HEA/HEB sizes
+_EN10365_DIMS: tuple[tuple[str, float, float, float, float, float], ...] = (
+    # IPE 80 - IPE 600 (18 profiles)
+    ("IPE 80", 80, 46, 3.8, 5.2, 5),
+    ("IPE 100", 100, 55, 4.1, 5.7, 7),
+    ("IPE 120", 120, 64, 4.4, 6.3, 7),
+    ("IPE 140", 140, 73, 4.7, 6.9, 7),
+    ("IPE 160", 160, 82, 5.0, 7.4, 9),
+    ("IPE 180", 180, 91, 5.3, 8.0, 9),
+    ("IPE 200", 200, 100, 5.6, 8.5, 12),
+    ("IPE 220", 220, 110, 5.9, 9.2, 12),
+    ("IPE 240", 240, 120, 6.2, 9.8, 15),
+    ("IPE 270", 270, 135, 6.6, 10.2, 15),
+    ("IPE 300", 300, 150, 7.1, 10.7, 15),
+    ("IPE 330", 330, 160, 7.5, 11.5, 18),
+    ("IPE 360", 360, 170, 8.0, 12.7, 18),
+    ("IPE 400", 400, 180, 8.6, 13.5, 21),
+    ("IPE 450", 450, 190, 9.4, 14.6, 21),
+    ("IPE 500", 500, 200, 10.2, 16.0, 21),
+    ("IPE 550", 550, 210, 11.1, 17.2, 24),
+    ("IPE 600", 600, 220, 12.0, 19.0, 24),
+    # HEA 100 - HEA 600 (18 profiles)
+    ("HEA 100", 96, 100, 5.0, 8.0, 12),
+    ("HEA 120", 114, 120, 5.0, 8.0, 12),
+    ("HEA 140", 133, 140, 5.5, 8.5, 12),
+    ("HEA 160", 152, 160, 6.0, 9.0, 15),
+    ("HEA 180", 171, 180, 6.0, 9.5, 15),
+    ("HEA 200", 190, 200, 6.5, 10.0, 18),
+    ("HEA 220", 210, 220, 7.0, 11.0, 18),
+    ("HEA 240", 230, 240, 7.5, 12.0, 21),
+    ("HEA 260", 250, 260, 7.5, 12.5, 24),
+    ("HEA 280", 270, 280, 8.0, 13.0, 24),
+    ("HEA 300", 290, 300, 8.5, 14.0, 27),
+    ("HEA 320", 310, 300, 9.0, 15.5, 27),
+    ("HEA 340", 330, 300, 9.5, 16.5, 27),
+    ("HEA 360", 350, 300, 10.0, 17.5, 27),
+    ("HEA 400", 390, 300, 11.0, 19.0, 27),
+    ("HEA 450", 440, 300, 11.5, 21.0, 27),
+    ("HEA 500", 490, 300, 12.0, 23.0, 27),
+    ("HEA 600", 590, 300, 13.0, 25.0, 27),
+    # HEB 100 - HEB 600 (18 profiles)
+    ("HEB 100", 100, 100, 6.0, 10.0, 12),
+    ("HEB 120", 120, 120, 6.5, 11.0, 12),
+    ("HEB 140", 140, 140, 7.0, 12.0, 12),
+    ("HEB 160", 160, 160, 8.0, 13.0, 15),
+    ("HEB 180", 180, 180, 8.5, 14.0, 15),
+    ("HEB 200", 200, 200, 9.0, 15.0, 18),
+    ("HEB 220", 220, 220, 9.5, 16.0, 18),
+    ("HEB 240", 240, 240, 10.0, 17.0, 21),
+    ("HEB 260", 260, 260, 10.0, 17.5, 24),
+    ("HEB 280", 280, 280, 10.5, 18.0, 24),
+    ("HEB 300", 300, 300, 11.0, 19.0, 27),
+    ("HEB 320", 320, 300, 11.5, 20.5, 27),
+    ("HEB 340", 340, 300, 12.0, 21.5, 27),
+    ("HEB 360", 360, 300, 12.5, 22.5, 27),
+    ("HEB 400", 400, 300, 13.5, 24.0, 27),
+    ("HEB 450", 450, 300, 14.0, 26.0, 27),
+    ("HEB 500", 500, 300, 14.5, 28.0, 27),
+    ("HEB 600", 600, 300, 15.5, 30.0, 27),
+)
+
+SECTIONS: dict[str, ISection] = {dims[0]: make_rolled_isection(*dims) for dims in _EN10365_DIMS}
+# Preserve exact published ArcelorMittal / EN 10365 benchmark table entries
+SECTIONS.update(
+    {
+        "IPE 200": ISection(
+            "IPE 200",
+            200,
+            100,
+            5.6,
+            8.5,
+            12,
+            2850,
+            19.43e6,
+            1.42e6,
+            69.8e3,
+            12.99e9,
+            194.3e3,
+            220.6e3,
+            1400,
+        ),
+        "IPE 240": ISection(
+            "IPE 240",
+            240,
+            120,
+            6.2,
+            9.8,
+            15,
+            3910,
+            38.92e6,
+            2.84e6,
+            128.8e3,
+            37.39e9,
+            324.3e3,
+            366.6e3,
+            1914,
+        ),
+        "IPE 300": ISection(
+            "IPE 300",
+            300,
+            150,
+            7.1,
+            10.7,
+            15,
+            5380,
+            83.56e6,
+            6.04e6,
+            201.2e3,
+            125.9e9,
+            557.1e3,
+            628.4e3,
+            2568,
+        ),
+        "IPE 360": ISection(
+            "IPE 360",
+            360,
+            170,
+            8.0,
+            12.7,
+            18,
+            7270,
+            162.7e6,
+            10.43e6,
+            373.2e3,
+            313.6e9,
+            903.6e3,
+            1019.0e3,
+            3514,
+        ),
+        "IPE 400": ISection(
+            "IPE 400",
+            400,
+            180,
+            8.6,
+            13.5,
+            21,
+            8450,
+            231.3e6,
+            13.18e6,
+            510.8e3,
+            490.0e9,
+            1156.0e3,
+            1307.0e3,
+            4269,
+        ),
+        "HEA 200": ISection(
+            "HEA 200",
+            190,
+            200,
+            6.5,
+            10.0,
+            18,
+            5380,
+            36.92e6,
+            13.36e6,
+            209.8e3,
+            108.0e9,
+            388.6e3,
+            429.5e3,
+            1808,
+        ),
+        "HEA 300": ISection(
+            "HEA 300",
+            290,
+            300,
+            8.5,
+            14.0,
+            27,
+            11250,
+            182.6e6,
+            63.10e6,
+            851.7e3,
+            1200.0e9,
+            1260.0e3,
+            1383.0e3,
+            3728,
+        ),
+        "HEB 200": ISection(
+            "HEB 200",
+            200,
+            200,
+            9.0,
+            15.0,
+            18,
+            7810,
+            56.96e6,
+            20.03e6,
+            592.8e3,
+            171.1e9,
+            569.6e3,
+            642.5e3,
+            2483,
+        ),
+        "HEB 300": ISection(
+            "HEB 300",
+            300,
+            300,
+            11.0,
+            19.0,
+            27,
+            14910,
+            251.7e6,
+            85.63e6,
+            1850.0e3,
+            1688.0e9,
+            1678.0e3,
+            1869.0e3,
+            4743,
+        ),
+    }
+)
 
 
 def get_section(name: str) -> ISection:
@@ -552,4 +684,80 @@ def check_steel_beam_ltb(
             f"Rolled-section LTB curve '{curve}' "
             f"(h/b = {section.h_mm / section.b_mm:.2f}, C1 = {c1:.2f}).",
         ),
+    )
+
+
+@dataclass(frozen=True)
+class SteelOptimizationResult:
+    """Lightest passing European steel section from an automated series search."""
+
+    selected: ISection
+    mass_kg_per_m: float
+    max_utilization: float
+    governing_check: CheckResult
+    all_checks: tuple[CheckResult, ...]
+    candidates_tested: int
+
+
+def list_sections(series: Literal["IPE", "HEA", "HEB", "ALL"] = "ALL") -> list[ISection]:
+    """Return standard European profiles sorted from lightest to heaviest."""
+    prefix = series.upper()
+    items = [
+        sec for name, sec in SECTIONS.items() if prefix == "ALL" or name.startswith(prefix + " ")
+    ]
+    return sorted(items, key=lambda s: (s.area_mm2, s.h_mm))
+
+
+def optimize_steel_section(
+    *,
+    series: Literal["IPE", "HEA", "HEB", "ALL"] = "IPE",
+    grade: SteelGrade | None = None,
+    m_ed_knm: float = 0.0,
+    v_ed_kn: float = 0.0,
+    n_ed_kn: float = 0.0,
+    l_cr_ltb_mm: float | None = None,
+    l_cr_buckling_mm: float | None = None,
+    buckling_axis: Literal["y", "z"] = "z",
+    c1: float = 1.0,
+    max_utilization_limit: float = 1.0,
+    na: NationalAnnex = EN_RECOMMENDED,
+) -> SteelOptimizationResult:
+    """Select the lightest European I/H section satisfying all requested EN 1993-1-1 checks."""
+    steel = grade or SteelGrade.from_name("S355")
+    candidates = list_sections(series)
+    tested = 0
+
+    for sec in candidates:
+        tested += 1
+        try:
+            checks: list[CheckResult] = []
+            if m_ed_knm > 0 or v_ed_kn > 0 or (n_ed_kn == 0):
+                checks.append(check_steel_beam_bending_shear(sec, steel, m_ed_knm, v_ed_kn, na=na))
+            if l_cr_ltb_mm is not None and m_ed_knm > 0:
+                checks.append(check_steel_beam_ltb(sec, steel, m_ed_knm, l_cr_ltb_mm, c1=c1, na=na))
+            if n_ed_kn > 0:
+                l_col = l_cr_buckling_mm if l_cr_buckling_mm is not None else 3500.0
+                checks.append(
+                    check_steel_column_buckling(
+                        sec, steel, n_ed_kn, l_col, axis=buckling_axis, na=na
+                    )
+                )
+        except ValueError:
+            # Skip Class 4 sections requiring effective-width reduction
+            continue
+
+        if all(c.passed and c.utilization <= max_utilization_limit for c in checks):
+            gov = max(checks, key=lambda c: c.utilization)
+            return SteelOptimizationResult(
+                selected=sec,
+                mass_kg_per_m=round(sec.mass_kg_per_m, 2),
+                max_utilization=gov.utilization,
+                governing_check=gov,
+                all_checks=tuple(checks),
+                candidates_tested=tested,
+            )
+
+    raise ValueError(
+        f"No profile in series '{series}' ({steel.name}) satisfies the applied loads "
+        f"(M_Ed={m_ed_knm} kNm, V_Ed={v_ed_kn} kN, N_Ed={n_ed_kn} kN)."
     )

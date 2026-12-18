@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
 from ecverify.cli import main
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_cli_rc_beam_json(capsys: pytest.CaptureFixture[str]) -> None:
@@ -89,7 +92,7 @@ def test_cli_batch_and_schema(
     code = main(
         [
             "batch",
-            "examples/sample_project.json",
+            str(REPO_ROOT / "examples" / "sample_project.json"),
             "--html",
             str(html_out),
             "--format",

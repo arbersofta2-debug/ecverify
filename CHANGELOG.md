@@ -5,6 +5,16 @@ All notable changes to `ecverify` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-18
+
+### Added
+- **Full 54-Profile European Steel Catalog & Auto-Optimizer (`en1993.py`):** All standard `IPE 80–600`, `HEA 100–600`, and `HEB 100–600` profiles (`list_sections`, `make_rolled_isection`), plus `optimize_steel_section` (`ecverify optimize`) to select the lightest passing profile automatically.
+- **CSV / ETABS / Robot Bulk Runner & `anaStruct` 2D Frame Bridge (`csv_runner.py`):** `ecverify csv examples/sample_forces.csv` verifies and auto-sizes entire member schedules (`AUTO:IPE`, `AUTO:HEB`) and `check_anastruct_system` verifies solved `anaStruct` frame models directly.
+- **SLS Deflection, RC Crack Width & Load-to-Beam Solver (`sls.py`):** `check_steel_beam_deflection`, `check_timber_beam_deflection` (with creep $k_{\text{def}}$), `check_rc_span_to_depth` (§7.4.2 Eq. 7.16), `check_rc_crack_width` (§7.3.4 Eq. 7.8–7.11), and `design_steel_beam_from_loads`.
+- **1st-Gen (`2004`) vs. 2nd-Gen (`EN 1992-1-1:2023`) Comparator (`gen2.py`):** `compare_ec2_shear_generations` (`ecverify compare-gen2`) compares 2004 empirical shear (§6.2.2) against 2023 CSCT shear (§8.2.2 Eq. 8.27/8.28).
+- **Jupyter Rich HTML (`_repr_html_()`) & LaTeX Export (`to_latex()` / `save_latex()`):** Inline notebook rendering, LaTeX appendix output, and `handcalcs`-style step substitutions.
+- Added `CODE_OF_CONDUCT.md` (Contributor Covenant v2.1) and `.github/dependabot.yml`.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

@@ -1,0 +1,6 @@
+member_id,type,section,grade,m_ed_knm,v_ed_kn,n_ed_kn,l_cr_mm,b_mm,h_mm,d_mm,as_mm2,na
+B-101,steel_beam,AUTO:IPE,S355,145.0,95.0,0.0,4200,,,,UK
+B-102,steel_beam,IPE 450,S355,210.0,140.0,0.0,4500,,,,UK
+C-201,steel_column,AUTO:HEB,S355,0.0,0.0,1150.0,3800,,,,UK
+RCB-1,rc_beam,,C30/37,180.0,85.0,0.0,,300,,450,1256.6,UK
+RCC-1,rc_column,,C30/37,145.0,0.0,950.0,,400,400,,2513.3,UK

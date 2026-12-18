@@ -85,7 +85,9 @@ class ReportBuilder:
 
             step_rows = "".join(
                 f"<tr><td>{esc(s.label)}</td><td><code>{esc(s.symbol)}</code></td>"
-                f"<td><code>{esc(s.formula)}</code></td>"
+                f"<td><code>"
+                f"{esc(s.formula + (' = ' + s.substitution if s.substitution else ''))}"
+                f"</code></td>"
                 f"<td class='num'>{s.value:.4g}</td><td>{esc(s.unit)}</td>"
                 f"<td>{esc(s.clause)}</td></tr>"
                 for s in res.steps
@@ -164,3 +166,25 @@ class ReportBuilder:
         out = Path(path)
         out.write_text(self.to_markdown(), encoding="utf-8")
         return out
+
+    def to_latex(self) -> str:
+        """Render a complete standalone LaTeX calculation document."""
+        body = "\n\n".join(r.to_latex() for r in self.results)
+        return (
+            "\\documentclass[11pt,a4paper]{article}\n"
+            "\\usepackage[margin=2cm]{geometry}\n"
+            "\\usepackage{amsmath}\n"
+            "\\begin{document}\n"
+            f"\\section*{{{self.title}}}\n"
+            f"{body}\n"
+            "\\end{document}\n"
+        )
+
+    def save_latex(self, path: str | Path) -> Path:
+        out = Path(path)
+        out.write_text(self.to_latex(), encoding="utf-8")
+        return out
+
+    def _repr_html_(self) -> str:
+        """Inline Jupyter Notebook display of the full multi-check report."""
+        return "".join(r._repr_html_() for r in self.results)

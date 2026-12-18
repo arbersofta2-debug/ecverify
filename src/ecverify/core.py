@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -95,9 +96,10 @@ class CalcStep:
     value: float
     unit: str
     clause: str = ""
+    substitution: str = ""
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "label": self.label,
             "symbol": self.symbol,
             "formula": self.formula,
@@ -105,6 +107,9 @@ class CalcStep:
             "unit": self.unit,
             "clause": self.clause,
         }
+        if self.substitution:
+            payload["substitution"] = self.substitution
+        return payload
 
 
 @dataclass(frozen=True)
@@ -154,8 +159,13 @@ class CheckResult:
             "| :--- | :--- | :--- | ---: | :--- | :--- |",
         ]
         for step in self.steps:
+            eq_txt = (
+                f"`{step.formula}` = `{step.substitution}`"
+                if step.substitution
+                else f"`{step.formula}`"
+            )
             lines.append(
-                f"| {step.label} | `{step.symbol}` | `{step.formula}` | "
+                f"| {step.label} | `{step.symbol}` | {eq_txt} | "
                 f"{step.value:.4g} | {step.unit} | {step.clause} |"
             )
         if self.notes:
@@ -164,3 +174,118 @@ class CheckResult:
             for note in self.notes:
                 lines.append(f"- {note}")
         return "\n".join(lines)
+
+    def to_latex(self) -> str:
+        """Render a LaTeX calculation table suitable for engineering appendices."""
+        status = "PASS" if self.passed else "FAIL"
+        lines = [
+            r"\subsection*{"
+            + _latex_escape(self.name)
+            + f" --- {status} ({self.utilization * 100:.1f}\\%)"
+            + "}",
+            r"\noindent\textbf{Standard:} "
+            + _latex_escape(f"{self.standard} ({self.clause})")
+            + r" \quad \textbf{NA:} "
+            + _latex_escape(self.national_annex)
+            + r"\\",
+            r"\textbf{Demand:} $"
+            + f"{self.demand:.3f}"
+            + r"\,\text{"
+            + _latex_escape(self.unit)
+            + r"}$ \quad \textbf{Capacity:} $"
+            + f"{self.capacity:.3f}"
+            + r"\,\text{"
+            + _latex_escape(self.unit)
+            + r"}$ \quad \textbf{Utilization:} $"
+            + f"{self.utilization:.4f}"
+            + r"$",
+            r"\begin{center}",
+            r"\begin{tabular}{lllrll}",
+            r"\hline",
+            (
+                r"\textbf{Step} & \textbf{Symbol} & \textbf{Expression} & "
+                r"\textbf{Value} & \textbf{Unit} & \textbf{Clause} \\"
+            ),
+            r"\hline",
+        ]
+        for s in self.steps:
+            expr = f"{s.formula} = {s.substitution}" if s.substitution else s.formula
+            lines.append(
+                f"{_latex_escape(s.label)} & \\texttt{{{_latex_escape(s.symbol)}}} & "
+                f"\\texttt{{{_latex_escape(expr)}}} & {s.value:.4g} & "
+                f"{_latex_escape(s.unit)} & {_latex_escape(s.clause)} \\\\"
+            )
+        lines.extend([r"\hline", r"\end{tabular}", r"\end{center}"])
+        if self.notes:
+            lines.append(r"\begin{itemize}")
+            for note in self.notes:
+                lines.append(r"  \item " + _latex_escape(note))
+            lines.append(r"\end{itemize}")
+        return "\n".join(lines)
+
+    def _repr_html_(self) -> str:
+        """Rich inline display for Jupyter Notebooks, VS Code Interactive, and Colab."""
+        esc = html.escape
+        bg = "#dcfce7" if self.passed else "#fee2e2"
+        fg = "#166534" if self.passed else "#991b1b"
+        bar = "#16a34a" if self.passed else "#dc2626"
+        status = "PASS" if self.passed else "FAIL"
+        pct = min(self.utilization * 100.0, 100.0)
+        td = "padding:4px 8px;border-bottom:1px solid #e5e7eb"
+        rows = "".join(
+            f"<tr><td style='{td}'>{esc(s.label)}</td>"
+            f"<td style='{td}'><code>{esc(s.symbol)}</code></td>"
+            f"<td style='{td}'><code>"
+            f"{esc(s.formula + (' = ' + s.substitution if s.substitution else ''))}</code></td>"
+            f"<td style='{td};text-align:right'>{s.value:.4g}</td>"
+            f"<td style='{td}'>{esc(s.unit)}</td>"
+            f"<td style='{td}'>{esc(s.clause)}</td></tr>"
+            for s in self.steps
+        )
+        svg_block = (
+            f"<div style='margin-top:10px;text-align:center'>{self.svg_diagram}</div>"
+            if self.svg_diagram
+            else ""
+        )
+        return (
+            "<div style='font-family:system-ui,sans-serif;border:1px solid #e5e7eb;"
+            "border-radius:8px;padding:12px 16px;margin:8px 0;background:#fff;"
+            "color:#111827;max-width:860px'>"
+            "<div style='display:flex;justify-content:space-between;align-items:center'>"
+            f"<strong>{esc(self.name)}</strong>"
+            f"<span style='background:{bg};color:{fg};padding:2px 10px;border-radius:999px;"
+            f"font-size:12px;font-weight:700'>{status} ({self.utilization * 100:.1f}%)</span></div>"
+            f"<div style='font-size:12.5px;color:#4b5563;margin:4px 0 8px'>"
+            f"{esc(self.standard)} ({esc(self.clause)}) · "
+            f"NA: {esc(self.national_annex)} · Demand: <b>{self.demand:.3f} {esc(self.unit)}</b> · "
+            f"Capacity: <b>{self.capacity:.3f} {esc(self.unit)}</b></div>"
+            "<div style='height:7px;background:#e5e7eb;border-radius:4px;"
+            "overflow:hidden;margin-bottom:8px'>"
+            f"<div style='width:{pct:.1f}%;height:100%;background:{bar}'></div></div>"
+            "<table style='width:100%;border-collapse:collapse;font-size:12.5px'>"
+            "<thead><tr style='background:#f3f4f6'>"
+            "<th style='padding:4px 8px;text-align:left'>Step</th>"
+            "<th style='padding:4px 8px;text-align:left'>Symbol</th>"
+            "<th style='padding:4px 8px;text-align:left'>Formula</th>"
+            "<th style='padding:4px 8px;text-align:right'>Value</th>"
+            "<th style='padding:4px 8px;text-align:left'>Unit</th>"
+            "<th style='padding:4px 8px;text-align:left'>Clause</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table>{svg_block}</div>"
+        )
+
+
+def _latex_escape(text: str) -> str:
+    replacements = {
+        "\\": r"\textbackslash{}",
+        "&": r"\&",
+        "%": r"\%",
+        "$": r"\$",
+        "#": r"\#",
+        "_": r"\_",
+        "{": r"\{",
+        "}": r"\}",
+        "~": r"\textasciitilde{}",
+        "^": r"\^{}",
+        "§": r"\S{}",
+    }
+    return "".join(replacements.get(ch, ch) for ch in text)

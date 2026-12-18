@@ -11,9 +11,16 @@ from pathlib import Path
 
 from ecverify.batch import get_batch_json_schema, run_batch_spec
 from ecverify.core import CheckResult, get_national_annex
+from ecverify.csv_runner import run_csv_member_schedule, write_csv_results
 from ecverify.en1992 import Concrete, RebarSteel, check_rc_beam_flexure, check_rc_beam_shear
-from ecverify.en1993 import SteelGrade, check_steel_beam_bending_shear, get_section
+from ecverify.en1993 import (
+    SteelGrade,
+    check_steel_beam_bending_shear,
+    get_section,
+    optimize_steel_section,
+)
 from ecverify.en1998 import elastic_response_spectrum
+from ecverify.gen2 import compare_ec2_shear_generations
 from ecverify.mcp_server import serve_stdio
 
 
@@ -90,6 +97,35 @@ def build_parser() -> argparse.ArgumentParser:
         "mcp", help="Start stdio Model Context Protocol (MCP) server for Codex/AI agents"
     )
 
+    # csv
+    cs = sub.add_parser("csv", help="Bulk-check or auto-size member schedules from ETABS/Robot CSV")
+    cs.add_argument("csv_path", help="Input CSV schedule path")
+    cs.add_argument("--out", default=None, help="Optional output CSV summary path")
+    cs.add_argument("--html", default=None, help="Optional printable HTML report path")
+    cs.add_argument("--latex", default=None, help="Optional LaTeX report path")
+    cs.add_argument("--na", default="EN", help="Default National Annex (EN, UK, DE, FR, IT)")
+    cs.add_argument("--format", choices=("markdown", "json"), default="markdown")
+
+    # optimize
+    op = sub.add_parser("optimize", help="Select lightest passing IPE/HEA/HEB steel section")
+    op.add_argument("--series", choices=("IPE", "HEA", "HEB", "ALL"), default="IPE")
+    op.add_argument("--grade", default="S355")
+    op.add_argument("--m-ed", type=float, default=0.0, help="Design moment M_Ed [kNm]")
+    op.add_argument("--v-ed", type=float, default=0.0, help="Design shear V_Ed [kN]")
+    op.add_argument("--n-ed", type=float, default=0.0, help="Design axial N_Ed [kN]")
+    op.add_argument("--l-cr", type=float, default=None, help="Unbraced LTB/buckling length [mm]")
+    op.add_argument("--na", default="EN")
+    op.add_argument("--format", choices=("markdown", "json"), default="markdown")
+
+    # compare-gen2
+    g2 = sub.add_parser("compare-gen2", help="Compare 1st-Gen (2004) vs 2nd-Gen (2023) EC2 shear")
+    g2.add_argument("--v-ed", type=float, required=True, help="Design shear V_Ed [kN]")
+    g2.add_argument("--b-w", type=float, required=True, help="Web width b_w [mm]")
+    g2.add_argument("--d", type=float, required=True, help="Effective depth d [mm]")
+    g2.add_argument("--as-l", type=float, required=True, help="Tension rebar A_sl [mm^2]")
+    g2.add_argument("--concrete", default="C30/37")
+    g2.add_argument("--d-lower", type=float, default=16.0, help="Max aggregate size D_lower [mm]")
+
     return parser
 
 
@@ -154,6 +190,60 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "mcp":
         return serve_stdio()
+
+    if args.command == "csv":
+        rows, rep = run_csv_member_schedule(args.csv_path, default_na=args.na)
+        if args.out:
+            write_csv_results(rows, args.out)
+        if args.html:
+            rep.save_html(args.html)
+        if args.latex:
+            rep.save_latex(args.latex)
+        if args.format == "json":
+            print(json.dumps({"all_passed": rep.all_passed, "rows": rows}, indent=2))
+        else:
+            print(rep.to_markdown())
+        return 0 if rep.all_passed else 1
+
+    if args.command == "optimize":
+        opt = optimize_steel_section(
+            series=args.series,
+            grade=SteelGrade.from_name(args.grade),
+            m_ed_knm=args.m_ed,
+            v_ed_kn=args.v_ed,
+            n_ed_kn=args.n_ed,
+            l_cr_ltb_mm=args.l_cr if args.m_ed > 0 else None,
+            l_cr_buckling_mm=args.l_cr if args.n_ed > 0 else None,
+            na=get_national_annex(args.na),
+        )
+        if args.format == "json":
+            print(
+                json.dumps(
+                    {
+                        "selected_section": opt.selected.name,
+                        "mass_kg_per_m": opt.mass_kg_per_m,
+                        "max_utilization": round(opt.max_utilization, 4),
+                        "candidates_tested": opt.candidates_tested,
+                    },
+                    indent=2,
+                )
+            )
+        else:
+            print(f"Selected lightest section: **{opt.selected.name}** ({opt.mass_kg_per_m} kg/m)")
+            print(opt.governing_check.to_markdown())
+        return 0
+
+    if args.command == "compare-gen2":
+        cmp = compare_ec2_shear_generations(
+            v_ed_kn=args.v_ed,
+            b_w_mm=args.b_w,
+            d_mm=args.d,
+            as_l_mm2=args.as_l,
+            concrete=Concrete.from_class(args.concrete),
+            d_lower_mm=args.d_lower,
+        )
+        print(cmp.to_markdown())
+        return 0
 
     if args.command == "batch":
         spec_data = json.loads(Path(args.spec_path).read_text(encoding="utf-8"))

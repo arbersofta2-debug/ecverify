@@ -27,10 +27,10 @@
 | Standard | Domain | Implemented Verifications & Clauses |
 | :--- | :--- | :--- |
 | **EN 1990** | Basis of Design | ULS combinations Eq. `(6.10)` & `(6.10a/b)`, SLS Characteristic/Frequent/Quasi-Permanent, Table A1.1 $\psi$ factors |
-| **EN 1992-1-1** | Reinforced Concrete | Beam flexure (`§6.1`, `§9.2.1.1`), shear without stirrups (`§6.2.2`), variable-strut stirrup design (`§6.2.3`), flat-slab punching shear (`§6.4`), **RC column $N$–$M$ interaction envelope + inline SVG diagram (`§6.1`)** |
-| **EN 1993-1-1** | Structural Steel | `IPE`/`HEA`/`HEB` catalog, Table 5.2 section classification, bending & high-shear interaction (`§6.2.5`, `§6.2.6`, `§6.2.8`), flexural column buckling (`§6.3.1`), Lateral-Torsional Buckling (`§6.3.2.3`) |
+| **EN 1992-1-1** | Reinforced Concrete | Beam flexure (`§6.1`, `§9.2.1.1`), shear (`§6.2.2`), stirrups (`§6.2.3`), flat-slab punching (`§6.4`), **column $N$–$M$ interaction + inline SVG (`§6.1`)**, **crack width (`§7.3.4`) & span/depth (`§7.4.2`)**, **2nd-Gen `EN 1992-1-1:2023` (`§8.2.2`) comparator** |
+| **EN 1993-1-1** | Structural Steel | **54 European `IPE 80–600` / `HEA 100–600` / `HEB 100–600` profiles**, **lightest-section auto-optimizer**, Table 5.2 classification, bending & shear (`§6.2`), column buckling (`§6.3.1`), LTB (`§6.3.2`), SLS deflection (`§7.2`) |
 | **EN 1993-1-8** | Steel Connections | Non-preloaded bolted shear & plate bearing (`Table 3.4`, `M12`–`M30`, Classes `4.6`–`10.9`), fillet weld resistance (`§4.5.3.3`) |
-| **EN 1995-1-1** | Timber Structures | Solid (`C16`–`C30`) & Glulam (`GL24h`–`GL32h`) beam bending & shear (`§6.1.6`, `§6.1.7`) with $k_{\text{mod}}$, $k_h$, $k_{cr}$ |
+| **EN 1995-1-1** | Timber Structures | Solid (`C16`–`C30`) & Glulam (`GL24h`–`GL32h`) beam bending & shear (`§6.1.6`, `§6.1.7`), **SLS final creep deflection $u_{\text{fin}}$ (`§7.2`, $k_{\text{def}}$)** |
 | **EN 1997-1** | Geotechnical | Drained & undrained shallow foundation bearing resistance (`Annex D`, eccentricity $B'/L'$, DA2 $\gamma_{R,v}$) |
 | **EN 1998-1** | Seismic | Type 1 & Type 2 horizontal elastic $S_e(T)$ and design $S_d(T)$ response spectra (`§3.2.2.2`, `§3.2.2.5`, Ground A–E) |
 
@@ -54,9 +54,19 @@ pip install ecverify
 
 ## Quickstart
 
-### 1. Declarative JSON Batch Verification (Zero Python Required)
+### 1. Bulk CSV Schedule Verification, Section Auto-Sizing & Gen-2 EC2 Comparison
 
 ```bash
+# Auto-size & verify an exported ETABS / Robot / Excel member schedule
+ecverify csv examples/sample_forces.csv --out results.csv --html report.html --latex report.tex
+
+# Find the lightest IPE section passing M_Ed = 165 kNm, V_Ed = 120 kN with 4.5 m unbraced LTB
+ecverify optimize --series IPE --grade S355 --m-ed 165 --v-ed 120 --l-cr 4500 --na UK
+
+# Side-by-side 1st-Gen (EN 1992-1-1:2004) vs. 2nd-Gen (EN 1992-1-1:2023) shear comparison
+ecverify compare-gen2 --v-ed 80 --b-w 300 --d 450 --as-l 1256.6 --concrete C30/37
+
+# Declarative JSON batch runner & AI-agent JSON Schema
 ecverify batch examples/sample_project.json --html calc_sheet.html
 ecverify schema > ecverify.schema.json
 ```
