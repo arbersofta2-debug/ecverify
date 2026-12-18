@@ -1,14 +1,22 @@
 # ecverify
 
+<p align="center">
+  <img src="docs/hero.svg" alt="ecverify — Eurocode Verification Engine for Python & AI Agents" width="100%">
+</p>
+
 [![PyPI version](https://img.shields.io/pypi/v/ecverify.svg)](https://pypi.org/project/ecverify/)
 [![PyPI Downloads](https://static.pepy.tech/badge/ecverify)](https://pepy.tech/projects/ecverify)
 [![CI](https://github.com/arbersofta2-debug/ecverify/actions/workflows/ci.yml/badge.svg)](https://github.com/arbersofta2-debug/ecverify/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![MCP Server](https://img.shields.io/badge/MCP-stdio%20server-7c3aed.svg)](#openai-codex--mcp-agent-integration)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**Zero-dependency, National-Annex-aware Eurocode structural verification and calculation-trace engine for Python & AI engineering pipelines.**
+**Zero-dependency, National-Annex-aware Eurocode structural verification engine & MCP server for Python and AI coding agents.**
 
-`ecverify` provides deterministic, strongly typed, clause-cited civil and structural engineering checks across **six Eurocodes** (**EN 1990**, **EN 1992-1-1**, **EN 1993-1-1**, **EN 1995-1-1**, **EN 1997-1**, and **EN 1998-1**). Every check returns a structured `CheckResult` with intermediate formula steps, exact clause citations, embedded vector SVG engineering diagrams, and one-command export to **print-ready HTML5**, **Markdown**, or **JSON**.
+`ecverify` provides deterministic, strongly typed, clause-cited civil and structural engineering checks across **seven Eurocode parts** (**EN 1990**, **EN 1992-1-1**, **EN 1993-1-1**, **EN 1993-1-8**, **EN 1995-1-1**, **EN 1997-1**, and **EN 1998-1**). Every check returns a structured `CheckResult` with intermediate formula steps, exact clause citations, embedded vector SVG engineering diagrams, and one-command export to **print-ready HTML5**, **Markdown**, or **JSON**.
+
+- **Interactive Browser Playground:** [https://arbersofta2-debug.github.io/ecverify/](https://arbersofta2-debug.github.io/ecverify/)
+- **Sample Multi-Eurocode SVG Report:** [https://arbersofta2-debug.github.io/ecverify/report.html](https://arbersofta2-debug.github.io/ecverify/report.html)
 
 > **Engineering Disclaimer:** `ecverify` is an open-source calculation and verification engine. All structural designs must be independently reviewed and approved by a licensed structural engineer in accordance with local regulations and the applicable National Annex.
 
@@ -21,6 +29,7 @@
 | **EN 1990** | Basis of Design | ULS combinations Eq. `(6.10)` & `(6.10a/b)`, SLS Characteristic/Frequent/Quasi-Permanent, Table A1.1 $\psi$ factors |
 | **EN 1992-1-1** | Reinforced Concrete | Beam flexure (`§6.1`, `§9.2.1.1`), shear without stirrups (`§6.2.2`), variable-strut stirrup design (`§6.2.3`), flat-slab punching shear (`§6.4`), **RC column $N$–$M$ interaction envelope + inline SVG diagram (`§6.1`)** |
 | **EN 1993-1-1** | Structural Steel | `IPE`/`HEA`/`HEB` catalog, Table 5.2 section classification, bending & high-shear interaction (`§6.2.5`, `§6.2.6`, `§6.2.8`), flexural column buckling (`§6.3.1`), Lateral-Torsional Buckling (`§6.3.2.3`) |
+| **EN 1993-1-8** | Steel Connections | Non-preloaded bolted shear & plate bearing (`Table 3.4`, `M12`–`M30`, Classes `4.6`–`10.9`), fillet weld resistance (`§4.5.3.3`) |
 | **EN 1995-1-1** | Timber Structures | Solid (`C16`–`C30`) & Glulam (`GL24h`–`GL32h`) beam bending & shear (`§6.1.6`, `§6.1.7`) with $k_{\text{mod}}$, $k_h$, $k_{cr}$ |
 | **EN 1997-1** | Geotechnical | Drained & undrained shallow foundation bearing resistance (`Annex D`, eccentricity $B'/L'$, DA2 $\gamma_{R,v}$) |
 | **EN 1998-1** | Seismic | Type 1 & Type 2 horizontal elastic $S_e(T)$ and design $S_d(T)$ response spectra (`§3.2.2.2`, `§3.2.2.5`, Ground A–E) |
@@ -95,6 +104,33 @@ print(report.to_markdown())
 ecverify rc-beam --m-ed 180 --b 300 --d 450 --as-prov 1256.6 --concrete C30/37 --rebar B500B --na UK
 ecverify steel-beam --section "IPE 300" --grade S355 --m-ed 165 --v-ed 120
 ecverify spectrum --t 0.4 --agr 2.45 --ground C --type 1 --format json
+```
+
+---
+
+## OpenAI Codex & MCP Agent Integration
+
+`ecverify` ships with a built-in, zero-dependency **Model Context Protocol (MCP)** stdio server (`ecverify mcp`) exposing `verify_eurocode_member`, `verify_eurocode_batch`, and `evaluate_en1998_spectrum` as deterministic guardrails so AI coding agents never hallucinate safety-critical structural math.
+
+**OpenAI Codex CLI (`~/.codex/config.toml`):**
+
+```toml
+[mcp_servers.ecverify]
+command = "ecverify"
+args = ["mcp"]
+```
+
+**Claude Code / Cursor / MCP JSON config:**
+
+```json
+{
+  "mcpServers": {
+    "ecverify": {
+      "command": "ecverify",
+      "args": ["mcp"]
+    }
+  }
+}
 ```
 
 ## Contributing & Benchmark Verification

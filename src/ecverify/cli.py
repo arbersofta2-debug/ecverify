@@ -14,6 +14,7 @@ from ecverify.core import CheckResult, get_national_annex
 from ecverify.en1992 import Concrete, RebarSteel, check_rc_beam_flexure, check_rc_beam_shear
 from ecverify.en1993 import SteelGrade, check_steel_beam_bending_shear, get_section
 from ecverify.en1998 import elastic_response_spectrum
+from ecverify.mcp_server import serve_stdio
 
 
 def _emit_check(result: CheckResult, fmt: str) -> int:
@@ -84,6 +85,11 @@ def build_parser() -> argparse.ArgumentParser:
     # schema
     sub.add_parser("schema", help="Emit JSON Schema for batch specs & AI-agent tool calls")
 
+    # mcp
+    sub.add_parser(
+        "mcp", help="Start stdio Model Context Protocol (MCP) server for Codex/AI agents"
+    )
+
     return parser
 
 
@@ -145,6 +151,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "schema":
         print(json.dumps(get_batch_json_schema(), indent=2))
         return 0
+
+    if args.command == "mcp":
+        return serve_stdio()
 
     if args.command == "batch":
         spec_data = json.loads(Path(args.spec_path).read_text(encoding="utf-8"))

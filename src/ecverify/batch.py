@@ -21,6 +21,7 @@ from ecverify.en1993 import (
     check_steel_column_buckling,
     get_section,
 )
+from ecverify.en1993_connections import check_bolted_shear_connection, check_fillet_weld
 from ecverify.en1995 import LoadDuration, TimberGrade, check_timber_beam
 from ecverify.en1997 import check_shallow_foundation_bearing
 from ecverify.report import ReportBuilder
@@ -34,6 +35,8 @@ CHECK_TYPES = (
     "steel_beam",
     "steel_beam_ltb",
     "steel_column_buckling",
+    "bolted_shear_connection",
+    "fillet_weld",
     "timber_beam",
     "shallow_foundation",
 )
@@ -155,6 +158,25 @@ def _run_single_item(item: dict[str, Any], default_na: str) -> CheckResult:
             n_ed_kn=float(item["n_ed_kn"]),
             l_cr_mm=float(item["l_cr_mm"]),
             axis=axis_val,
+            na=na,
+        )
+    if check_type == "bolted_shear_connection":
+        return check_bolted_shear_connection(
+            v_ed_kn=float(item["v_ed_kn"]),
+            n_bolts=int(item["n_bolts"]),
+            bolt_size=str(item.get("bolt_size", "M20")),
+            bolt_class=str(item.get("bolt_class", "8.8")),
+            plate_grade=SteelGrade.from_name(str(item.get("plate_grade", "S355"))),
+            t_plate_mm=float(item.get("t_plate_mm", 10.0)),
+            shear_planes=int(item.get("shear_planes", 1)),
+            na=na,
+        )
+    if check_type == "fillet_weld":
+        return check_fillet_weld(
+            f_ed_kn=float(item["f_ed_kn"]),
+            throat_a_mm=float(item["throat_a_mm"]),
+            length_eff_mm=float(item["length_eff_mm"]),
+            grade=SteelGrade.from_name(str(item.get("grade", "S355"))),
             na=na,
         )
     if check_type == "timber_beam":

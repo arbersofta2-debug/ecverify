@@ -5,6 +5,13 @@ All notable changes to `ecverify` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-18
+
+### Added
+- **Built-in Model Context Protocol Server (`ecverify mcp`):** Zero-dependency JSON-RPC 2.0 stdio MCP server exposing deterministic Eurocode verification tools (`verify_eurocode_member`, `verify_eurocode_batch`, `evaluate_en1998_spectrum`) for OpenAI Codex, Claude Code, and Cursor.
+- **EN 1993-1-8 (Steel Connections):** Bolted shear & plate bearing checks (`check_bolted_shear_connection`, M12–M30, Classes 4.6–10.9, Table 3.4) and fillet weld resistance (`check_fillet_weld`, §4.5.3.3).
+- **Interactive Web Playground (`web/index.html`) & README Hero SVG (`docs/hero.svg`):** Zero-install browser Eurocode calculator auto-deployed via GitHub Pages alongside the full multi-Eurocode SVG report.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

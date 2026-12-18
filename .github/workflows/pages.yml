@@ -21,11 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install ecverify and generate live HTML demo report
+      - name: Build interactive playground and full SVG report
         run: |
           pip install -e .
           mkdir -p _site
-          ecverify batch examples/sample_project.json --html _site/index.html
+          cp web/index.html _site/index.html
+          ecverify batch examples/sample_project.json --html _site/report.html
           ecverify schema > _site/schema.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

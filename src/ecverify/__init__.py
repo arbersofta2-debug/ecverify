@@ -33,6 +33,7 @@ from ecverify.en1993 import (
     classify_section_bending,
     get_section,
 )
+from ecverify.en1993_connections import check_bolted_shear_connection, check_fillet_weld
 from ecverify.en1995 import TimberGrade, check_timber_beam
 from ecverify.en1997 import check_shallow_foundation_bearing
 from ecverify.en1998 import SpectrumPoint, elastic_response_spectrum
@@ -56,6 +57,8 @@ __all__ = [
     "SteelGrade",
     "TimberGrade",
     "UK_NA",
+    "check_bolted_shear_connection",
+    "check_fillet_weld",
     "check_rc_beam_flexure",
     "check_rc_beam_shear",
     "check_rc_column_nm",
@@ -77,4 +80,4 @@ __all__ = [
     "run_batch_spec",
 ]
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

@@ -25,6 +25,7 @@ from ecverify.en1993 import (
     classify_section_bending,
     get_section,
 )
+from ecverify.en1993_connections import check_bolted_shear_connection, check_fillet_weld
 from ecverify.en1995 import TimberGrade, check_timber_beam
 from ecverify.en1997 import check_shallow_foundation_bearing
 from ecverify.en1998 import elastic_response_spectrum
@@ -275,3 +276,25 @@ def test_en1995_glulam_timber_beam_benchmark() -> None:
     assert res.passed is True
     assert res.demand == pytest.approx(10.582, abs=0.05)
     assert res.capacity == pytest.approx(18.859, abs=0.05)
+
+
+def test_en1993_1_8_bolted_and_fillet_weld_benchmarks() -> None:
+    """Verify EN 1993-1-8 Table 3.4 M20 8.8 bolt shear and §4.5.3.3 fillet weld resistance.
+
+    Single M20 8.8 shear plane: F_v,Rd = 0.6 * 800 * 245 / 1.25 / 1e3 = 94.08 kN
+    4 bolts -> 376.32 kN (when plate bearing >= 94.08 kN/bolt, e.g. t=16 mm S355).
+    Fillet weld a=6 mm, l_eff=150 mm, S355 (f_u=490, beta_w=0.90, gamma_M2=1.25):
+      f_vw,d = (490 / sqrt(3)) / (0.90 * 1.25) = 251.47 MPa
+      F_Rd = 251.47 * 6 * 150 / 1e3 = 226.32 kN
+    """
+    bolts = check_bolted_shear_connection(
+        250.0, n_bolts=4, bolt_size="M20", bolt_class="8.8", t_plate_mm=16.0
+    )
+    assert bolts.passed is True
+    assert bolts.capacity == pytest.approx(376.32, abs=0.5)
+
+    weld = check_fillet_weld(
+        180.0, throat_a_mm=6.0, length_eff_mm=150.0, grade=SteelGrade.from_name("S355")
+    )
+    assert weld.passed is True
+    assert weld.capacity == pytest.approx(226.32, abs=0.5)
