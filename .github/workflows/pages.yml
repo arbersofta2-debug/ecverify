@@ -28,7 +28,7 @@ jobs:
           cp web/index.html _site/index.html
           ecverify batch examples/sample_project.json --html _site/report.html
           ecverify schema > _site/schema.json
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
