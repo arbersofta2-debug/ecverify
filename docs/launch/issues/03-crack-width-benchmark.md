@@ -1,9 +1,23 @@
 ## Scope
 
-Current feature tests check the RC crack-width path, but there is no dedicated case in the worked benchmark suite. Find a published worked example using the same assumptions as `check_rc_crack_width`.
+Find a separate worked example for `check_rc_crack_width`: direct crack width for the implemented rectangular RC case under a quasi-permanent moment. The code trace refers to first-generation EN 1992-1-1 7.3.4, Eqs. (7.8–7.11). This is distinct from the JRC beam shear and punching regressions.
+
+## Target paths
+
+`src/ecverify/sls.py`; new `tests/verification/test_rc_crack_width_benchmark.py`.
 
 ## Acceptance criteria
 
-Pin the expected crack width in mm and, where the source exposes them, relevant intermediate results. Include the source edition and page, the inputs and a rounding-based tolerance. Document any out-of-scope assumptions.
+- [ ] Record the reference edition, page, inputs, bar diameter, cover, and load-duration assumptions if supplied.
+- [ ] Assert independently reported crack width in mm, and relevant intermediate values only when available, with a justified rounding tolerance.
+- [ ] Keep this a verification PR unless a mismatch reproduces a separate documented bug.
 
-Start with [the contributor guide](https://github.com/arbersofta2-debug/ecverify/blob/main/CONTRIBUTING.md) and [the worked benchmark suite](https://github.com/arbersofta2-debug/ecverify/tree/main/tests/verification).
+## Run the proposed test
+
+After adding the named test from the repository root:
+
+```console
+python -m pytest tests/verification/test_rc_crack_width_benchmark.py -q
+```
+
+See the [contributor guide](https://github.com/arbersofta2-debug/ecverify/blob/main/CONTRIBUTING.md) and [worked benchmark suite](https://github.com/arbersofta2-debug/ecverify/tree/main/tests/verification).

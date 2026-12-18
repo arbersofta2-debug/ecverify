@@ -1,25 +1,33 @@
 # Contributing to ecverify
 
-## Add a National Annex preset in about 10 minutes
+## Five-minute National Annex scaffold
 
-This is the edit-and-test loop **after** you have the applicable National Annex and an independently worked example. Source discovery and engineering verification take longer. A preset covers only the parameters represented in `NationalAnnex`; it is not a full implementation of a country’s Annex. `EN`, `UK`, `DE`, `FR`, and `IT` already exist.
+Start from the repository root. The five-minute target is for getting oriented and scaffolding a change **once the development environment is set up**. Finding the applicable Annex, confirming the publication edition and independently checking the engineering values take longer. A preset covers only the fields in `NationalAnnex`, not a complete national implementation. The existing codes are `EN`, `UK`, `DE`, `FR`, and `IT`.
 
-1. In [`src/ecverify/core.py`](src/ecverify/core.py), add a `NationalAnnex` instance beside the existing presets and register it in `NATIONAL_ANNEXES`. Give it an uppercase code and a descriptive name. Explicitly enter every verified non-default value; note the exact publication, edition, standard part and clause/table next to those values. Verify any inherited EN defaults relevant to your change. Do not silently imply support for parameters you did not check.
-2. In [`tests/verification/`](tests/verification/), copy the shape of an existing benchmark. Test name lookup and run at least one calculation that actually uses a changed parameter. Assert the independent expected result in the correct units with a justified tolerance; cite the example and use only material you can share.
-3. If you expose the preset at package level, add it to the imports and `__all__` in [`src/ecverify/__init__.py`](src/ecverify/__init__.py). Check [`src/ecverify/cli.py`](src/ecverify/cli.py) for help text enumerating the available preset codes. Open a PR describing the exact supported scope and any unverified parameters.
-
-From the repository root, run this PowerShell setup and check the existing UK baseline before changing the preset code:
+### One-time Windows setup
 
 ```powershell
 python -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
 & $py -m pip install -e ".[dev]"
-& $py -c "from ecverify import get_national_annex; assert get_national_annex(' uk ').code == 'UK'"
-& $py -m ecverify.cli rc-beam --m-ed 50 --b 300 --d 450 --as-prov 804 --na UK --format json
-& $py -m pytest tests/verification -q
 ```
 
-After the edit, repeat the lookup and CLI check with your new code in place of `UK`, using inputs valid for the check you added. Run the complete CI checks before opening the PR:
+### Start with a working example
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py -c "from ecverify import get_national_annex; assert get_national_annex(' uk ').code == 'UK'"
+& $py -m ecverify.cli rc-beam --m-ed 50 --b 300 --d 450 --as-prov 804 --na UK --format json
+& $py -m pytest tests/verification/test_eurocode_benchmarks.py -k flexure_benchmark_uk_na -q
+```
+
+The CLI baseline reports `passed: true`, demand `50.0` kNm and capacity `145.324363` kNm. This small smoke check is not a new independent benchmark.
+
+1. In [`src/ecverify/core.py`](src/ecverify/core.py), use an existing preset as the shape for a `NationalAnnex` instance, then register the uppercase code in `NATIONAL_ANNEXES`. Do not register placeholder numbers. For a concrete flexure issue, for example, start by confirming `alpha_cc`, `gamma_c`, and `gamma_s` for the chosen edition and scope. Record the publication, edition, clause/table and rationale for any inherited EN values used by the example. Do not imply coverage of unverified fields.
+2. Add a benchmark in [`tests/verification/`](tests/verification/) with a lookup assertion and an independently obtained expected result for a check that uses those parameters. State the units, source and tolerance. The [validation page](docs/VALIDATION.md) shows how the published comparisons are separated from internal regression tests.
+3. If exposing the preset at package level, update imports and `__all__` in [`src/ecverify/__init__.py`](src/ecverify/__init__.py). Update [`src/ecverify/cli.py`](src/ecverify/cli.py) if it enumerates preset codes. After changing the code, repeat the CLI baseline with your own sourced inputs and new preset code.
+
+For any calculation change, use explicit SI engineering units in input names, cite the applicable edition and clause/equation, and include an independent reference for benchmark claims. Run the same lint, type and full test checks as CI before asking for review:
 
 ```powershell
 & $py -m ruff check src tests
@@ -27,4 +35,4 @@ After the edit, repeat the lookup and CLI check with your new code in place of `
 & $py -m pytest -v
 ```
 
-For other calculation changes, use explicit SI engineering units in parameter names, source nationally determined values from `NationalAnnex` where supported, and cite the edition, clause and equation where applicable. Never rely on a self-derived output as the only benchmark. For bugs and requests, use the [issue forms](.github/ISSUE_TEMPLATE/).
+Use the [issue forms](.github/ISSUE_TEMPLATE/) to report a bug or request a check.
