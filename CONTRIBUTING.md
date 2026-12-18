@@ -1,28 +1,38 @@
-# Contributing to `ecverify`
+# Contributing to ecverify
 
-Thank you for contributing to `ecverify`!
+## Five-minute National Annex scaffold
 
-## Engineering Standards for Pull Requests
+Start from the repository root. The five-minute target is for getting oriented and scaffolding a change **once the development environment is set up**. Finding the applicable Annex, confirming the publication edition and independently checking the engineering values take longer. A preset covers only the fields in `NationalAnnex`, not a complete national implementation. The existing codes are `EN`, `UK`, `DE`, `FR`, and `IT`.
 
-Every new Eurocode calculation or National Annex preset must meet these requirements:
+### One-time Windows setup
 
-1. **Clause citations:** Cite the exact Eurocode part, section, and equation number (e.g., `EN 1992-1-1 §6.2.2 Eq. (6.2a)`).
-2. **Explicit units:** Name all numeric parameters with SI engineering unit suffixes (`_mm`, `_mm2`, `_mpa`, `_kn`, `_knm`, `_s`, `_ms2`).
-3. **National Annex awareness:** Never hardcode nationally determined parameters (NDPs); read them from `NationalAnnex`.
-4. **Verification test:** Add at least one benchmark test in `tests/verification/` checked against a published Eurocode worked example or textbook with the citation in the docstring.
-
-## Local Setup
-
-```bash
-pip install -e ".[dev]"
-pytest
-ruff check src tests
-mypy src
+```powershell
+python -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -e ".[dev]"
 ```
 
-## Reporting Bugs
+### Start with a working example
 
-Please open a GitHub issue with:
-- Input parameters and National Annex used
-- Expected result (with Eurocode clause or worked-example reference)
-- Actual `ecverify` output (`.to_dict()` or `.to_markdown()`)
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py -c "from ecverify import get_national_annex; assert get_national_annex(' uk ').code == 'UK'"
+& $py -m ecverify.cli rc-beam --m-ed 50 --b 300 --d 450 --as-prov 804 --na UK --format json
+& $py -m pytest tests/verification/test_eurocode_benchmarks.py -k flexure_benchmark_uk_na -q
+```
+
+The CLI baseline reports `passed: true`, demand `50.0` kNm and capacity `145.324363` kNm. This small smoke check is not a new independent benchmark.
+
+1. In [`src/ecverify/core.py`](src/ecverify/core.py), use an existing preset as the shape for a `NationalAnnex` instance, then register the uppercase code in `NATIONAL_ANNEXES`. Do not register placeholder numbers. For a concrete flexure issue, for example, start by confirming `alpha_cc`, `gamma_c`, and `gamma_s` for the chosen edition and scope. Record the publication, edition, clause/table and rationale for any inherited EN values used by the example. Do not imply coverage of unverified fields.
+2. Add a benchmark in [`tests/verification/`](tests/verification/) with a lookup assertion and an independently obtained expected result for a check that uses those parameters. State the units, source and tolerance. The [validation page](docs/VALIDATION.md) shows how the published comparisons are separated from internal regression tests.
+3. If exposing the preset at package level, update imports and `__all__` in [`src/ecverify/__init__.py`](src/ecverify/__init__.py). Update [`src/ecverify/cli.py`](src/ecverify/cli.py) if it enumerates preset codes. After changing the code, repeat the CLI baseline with your own sourced inputs and new preset code.
+
+For any calculation change, use explicit SI engineering units in input names, cite the applicable edition and clause/equation, and include an independent reference for benchmark claims. Run the same lint, type and full test checks as CI before asking for review:
+
+```powershell
+& $py -m ruff check src tests
+& $py -m mypy src
+& $py -m pytest -v
+```
+
+Use the [issue forms](.github/ISSUE_TEMPLATE/) to report a bug or request a check.

@@ -61,7 +61,11 @@ class ReportBuilder:
 
     def to_html(self) -> str:
         """Render a self-contained, print-ready HTML5 engineering calculation sheet."""
+        # Resolve at render time: package initialization imports ReportBuilder.
+        from ecverify import __version__
+
         esc = html.escape
+        repo = "https://github.com/arbersofta2-debug/ecverify"
         overall_cls = "pass" if self.all_passed else "fail"
         overall_txt = "ALL CHECKS PASSED" if self.all_passed else "ACTION REQUIRED (FAIL)"
 
@@ -144,6 +148,9 @@ class ReportBuilder:
             ".meta{color:#4b5563;font-size:.88rem;margin:.25rem 0 .6rem;}"
             ".notes{margin:.6rem 0 0;padding-left:1.2rem;color:#374151;font-size:.86rem;}"
             ".diagram{margin-top:.85rem;text-align:center;}"
+            ".report-footer{margin-top:1.5rem;padding-top:.65rem;border-top:1px solid #d1d5db;"
+            "color:#4b5563;font-size:.8rem;break-inside:avoid;}"
+            ".report-footer a{color:#374151;text-decoration:underline;white-space:nowrap;}"
             "@media print{body{background:#fff;margin:0;max-width:none;}.card{box-shadow:none;}}"
             "</style></head><body>"
             f"<header><div><h1>{esc(self.title)}</h1>"
@@ -154,6 +161,11 @@ class ReportBuilder:
             "<th>Utilization</th><th>Status</th></tr></thead>"
             f"<tbody>{''.join(summary_rows)}</tbody></table></div>"
             f"<h2>Detailed Calculations</h2>{''.join(detail_blocks)}"
+            f"<footer class='report-footer'>Generated with ecverify v{esc(__version__)}"
+            f" &middot; <a href='{repo}/blob/main/LICENSE'>MIT License</a>"
+            f" &middot; <a href='{repo}'>Star on GitHub</a>"
+            f" &middot; <a href='{repo}/issues/new?template=eurocode_clause.yml'>"
+            "Report a clause discrepancy</a></footer>"
             "</body></html>"
         )
 

@@ -98,7 +98,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     # csv
-    cs = sub.add_parser("csv", help="Bulk-check or auto-size member schedules from ETABS/Robot CSV")
+    cs = sub.add_parser("csv", help="Bulk-check or auto-size normalized member schedules from CSV")
     cs.add_argument("csv_path", help="Input CSV schedule path")
     cs.add_argument("--out", default=None, help="Optional output CSV summary path")
     cs.add_argument("--html", default=None, help="Optional printable HTML report path")

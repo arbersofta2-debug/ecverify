@@ -1,18 +1,25 @@
-name: Bug Report
-description: Report a calculation discrepancy or software bug in ecverify
+name: Bug report
+description: Report a calculation discrepancy or software bug.
 labels: ["bug"]
 body:
   - type: input
-    id: clause
+    id: version
     attributes:
-      label: Eurocode Standard & Clause
-      placeholder: e.g., EN 1992-1-1 §6.2.2 Eq. (6.2a)
+      label: ecverify version
+      placeholder: "0.6.0, or a Git commit SHA"
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
-      label: Minimal Reproduction & Expected Result
-      description: Include inputs, National Annex used, expected hand-calc value, and actual output.
+      label: Minimal reproduction
+      description: Include the Python or CLI call, inputs and units, and preset code if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and actual results
+      description: For calculation discrepancies, cite the edition, clause, or worked example. Paste the smallest shareable output.
     validations:
       required: true

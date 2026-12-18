@@ -1,4 +1,4 @@
-"""Bulk CSV member checker (ETABS/Robot/SAP2000 exports) & anaStruct 2D frame bridge."""
+"""Bulk checker for normalized member CSV schedules and an optional anaStruct 2D frame bridge."""
 
 from __future__ import annotations
 

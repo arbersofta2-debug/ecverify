@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "ecverify"
 version = "0.6.0"
 description = "Zero-dependency, National-Annex-aware Eurocode structural verification and calculation trace engine for Python."
-readme = "README.md"
+readme = "docs/PYPI.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ecverify — Interactive Eurocode Verification Playground</title>
+  <title>ecverify — Educational Eurocode Playground</title>
   <style>
     :root { --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --brand:#1d4ed8; --pass:#16a34a; --fail:#dc2626; }
     * { box-sizing:border-box; }
@@ -14,6 +14,9 @@
     .actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
     .btn { text-decoration:none; font-size:.84rem; font-weight:600; padding:.42rem .8rem; border-radius:6px; border:1px solid #334155; color:#f8fafc; background:#1e293b; }
     .btn.star { background:#eab308; color:#0f172a; border-color:#eab308; }
+    .scope, .site-footer { max-width:1008px; margin:1rem auto 0; padding:0 1rem; color:var(--muted); font-size:.9rem; }
+    .site-footer { margin:1rem auto 2rem; font-size:.8rem; }
+    .site-footer a { color:var(--brand); }
     .wrap { max-width:1040px; margin:1.5rem auto; padding:0 1rem; display:grid; grid-template-columns:1fr 1.15fr; gap:1.25rem; }
     @media (max-width:780px) { .wrap { grid-template-columns:1fr; } }
     .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:1.15rem 1.25rem; }
@@ -40,9 +43,11 @@
       <a class="btn" href="report.html">View Full Multi-Eurocode SVG Report →</a>
       <a class="btn" href="https://pypi.org/project/ecverify/" target="_blank" rel="noopener">PyPI: pip install ecverify</a>
       <a class="btn star" href="https://github.com/arbersofta2-debug/ecverify" target="_blank" rel="noopener">⭐ Star on GitHub</a>
+      <a class="btn" href="https://github.com/arbersofta2-debug/ecverify/issues/new?template=eurocode_clause.yml">Request / Add Your National Annex</a>
     </div>
   </div>
 
+  <p class="scope"><strong>Educational preview:</strong> These simplified JavaScript examples do not run the Python engine. They omit design checks and are not suitable for design sign-off.</p>
   <div class="wrap">
     <div class="card">
       <h2>1. Select Eurocode Check &amp; Parameters</h2>
@@ -57,7 +62,7 @@
           </select>
         </div>
         <div>
-          <label for="na">National Annex</label>
+          <label for="na">Example factor preset</label>
           <select id="na">
             <option value="UK">UK (BS EN: α_cc=0.85, γ_M0=1.00)</option>
             <option value="EN">EN Recommended (α_cc=1.00)</option>
@@ -69,13 +74,13 @@
 
       <div id="inputs"></div>
 
-      <pre id="snippet"></pre>
+      <p>For the Python library and runnable examples, see the <a href="https://github.com/arbersofta2-debug/ecverify#quick-start">ecverify quick start</a>.</p>
     </div>
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h2 id="resTitle" style="margin:0;">Verification Result</h2>
-        <span id="resBadge" class="badge pass">PASS</span>
+        <h2 id="resTitle" style="margin:0;">Example result</h2>
+        <span id="resBadge" class="badge" aria-live="polite"></span>
       </div>
       <p id="resMeta" style="font-size:.85rem;color:#475569;margin:.35rem 0;"></p>
       <div class="bar"><div id="resFill" class="fill" style="width:50%;background:#16a34a;"></div></div>
@@ -90,6 +95,12 @@
       </table>
     </div>
   </div>
+
+  <footer class="site-footer">
+    Example playground by <a href="https://github.com/arbersofta2-debug/ecverify">ecverify v0.6.0 (MIT)</a> ·
+    <a href="https://github.com/arbersofta2-debug/ecverify">Star on GitHub</a> /
+    <a href="https://github.com/arbersofta2-debug/ecverify/issues/new?template=eurocode_clause.yml">Report a clause discrepancy</a>.
+  </footer>
 
   <script>
     const NA = {
@@ -137,7 +148,23 @@
       const m = modeEl.value;
       const naCode = naEl.value;
       const na = NA[naCode];
-      let title = "", clause = "", demand = 0, cap = 1, unit = "", steps = [], cmd = "";
+      const fieldValues = FIELDS[m].map(([id]) => [id, document.getElementById("f_" + id).valueAsNumber]);
+      const demandFields = new Set(["med", "ved"]);
+      const invalid = fieldValues.some(([id, value]) => !Number.isFinite(value)
+        || (demandFields.has(id) ? value < 0 : value <= 0) || (id === "n" && !Number.isInteger(value)));
+      if (invalid) {
+        document.getElementById("resTitle").textContent = "Check the inputs";
+        document.getElementById("resMeta").textContent = "Enter finite, positive dimensions and strengths, nonnegative loads, and a whole number of bolts.";
+        const badge = document.getElementById("resBadge");
+        badge.textContent = "INVALID INPUT";
+        badge.className = "badge fail";
+        document.getElementById("resFill").style.width = "0";
+        for (const id of ["resDemand", "resUtil", "resCap", "resSteps"]) {
+          document.getElementById(id).textContent = "";
+        }
+        return;
+      }
+      let title = "", clause = "", demand = 0, cap = 1, unit = "", steps = [];
 
       if (m === "rc") {
         const med = val("med"), b = val("b"), d = val("d"), as = val("as"), fck = val("fck"), fyk = val("fyk");
@@ -155,19 +182,17 @@
           ["Internal lever arm", "z", z.toFixed(1), "mm", "§3.1.7(3)"],
           ["Moment resistance", "M_Rd", cap.toFixed(2), "kNm", "§6.1"]
         ];
-        cmd = `pip install ecverify\necverify rc-beam --m-ed ${med} --b ${b} --d ${d} --as-prov ${as} --na ${naCode}`;
       } else if (m === "steel") {
         const med = val("med"), ved = val("ved"), fy = val("fy"), wpl = val("wpl") * 1e3;
         const vpl = (2568 * (fy / Math.sqrt(3)) / na.gm0) / 1e3;
         cap = (wpl * fy / na.gm0) / 1e6;
         demand = med; unit = "kNm";
-        title = "Steel Beam Bending & Shear (IPE 300)"; clause = "EN 1993-1-1 §6.2.5";
+        title = "Steel Beam Bending (IPE 300)"; clause = "EN 1993-1-1 §6.2.5";
         steps = [
           ["Plastic shear capacity", "V_pl,Rd", vpl.toFixed(1), "kN", "§6.2.6"],
-          ["Shear utilization", "V_Ed/V_pl,Rd", ((ved / vpl) * 100).toFixed(1), "%", "§6.2.6"],
+          ["Shear utilization (informational)", "V_Ed/V_pl,Rd", ((ved / vpl) * 100).toFixed(1), "%", "§6.2.6"],
           ["Bending resistance", "M_c,Rd", cap.toFixed(2), "kNm", "§6.2.5"]
         ];
-        cmd = `pip install ecverify\necverify steel-beam --section "IPE 300" --m-ed ${med} --v-ed ${ved} --na ${naCode}`;
       } else if (m === "bolt") {
         const ved = val("ved"), n = Math.max(1, Math.round(val("n"))), tp = val("tp"), fu = val("fu");
         const fvrd = (0.6 * 800 * 245 / na.gm2) / 1e3;
@@ -180,7 +205,6 @@
           ["Plate bearing per bolt", "F_b,Rd", fbrd.toFixed(2), "kN", "Table 3.4"],
           ["Total connection capacity", "V_Rd", cap.toFixed(2), "kN", "§3.6.1"]
         ];
-        cmd = `from ecverify import check_bolted_shear_connection\nres = check_bolted_shear_connection(${ved}, n_bolts=${n}, bolt_size="M20")`;
       } else {
         const med = val("med"), b = val("b"), h = val("h"), fmk = val("fmk");
         const kh = h < 600 ? Math.min(Math.pow(600 / Math.max(h, 1), 0.1), 1.1) : 1.0;
@@ -194,15 +218,14 @@
           ["Bending stress", "σ_m,d", demand.toFixed(2), "MPa", "§6.1.6"],
           ["Design strength", "f_m,d", cap.toFixed(2), "MPa", "Eq. (6.11)"]
         ];
-        cmd = `from ecverify import TimberGrade, check_timber_beam\nres = check_timber_beam(${b}, ${h}, ${med}, 25.0, TimberGrade.from_class("GL28h"))`;
       }
 
       const util = cap > 0 ? demand / cap : 9.99;
-      const passed = demand <= cap;
+      const passed = Number.isFinite(cap) && cap > 0 && demand <= cap;
       document.getElementById("resTitle").textContent = title;
-      document.getElementById("resMeta").textContent = `${clause} · National Annex: ${naCode}`;
+      document.getElementById("resMeta").textContent = `${clause} · example factors: ${naCode}${m === "steel" ? " · No bending–shear interaction check" : ""}`;
       const badge = document.getElementById("resBadge");
-      badge.textContent = passed ? "PASS" : "FAIL";
+      badge.textContent = passed ? "WITHIN EXAMPLE LIMIT" : "EXCEEDS EXAMPLE LIMIT";
       badge.className = "badge " + (passed ? "pass" : "fail");
       const fill = document.getElementById("resFill");
       fill.style.width = Math.min(util * 100, 100).toFixed(1) + "%";
@@ -213,7 +236,6 @@
       document.getElementById("resSteps").innerHTML = steps.map(r =>
         `<tr><td>${r[0]}</td><td><code>${r[1]}</code></td><td class="num">${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`
       ).join("");
-      document.getElementById("snippet").textContent = cmd;
     }
 
     modeEl.addEventListener("change", renderInputs);
