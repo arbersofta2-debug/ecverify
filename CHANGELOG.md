@@ -5,6 +5,13 @@ All notable changes to `ecverify` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- **ReportBuilder (`ecverify.report`):** Multi-check Markdown and print-ready HTML5 engineering calculation sheets (`to_html()`, `to_markdown()`, `save_html()`, `save_markdown()`) with PASS/FAIL badges and utilization bars.
+- **EN 1992-1-1 (§6.4):** Flat-slab punching shear check (`check_rc_punching_shear`) for rectangular and circular columns at control perimeter $u_1 = 2d$ and column-face strut crushing $v_{Rd,\max}$ at $u_0$.
+- **EN 1993-1-1 (§6.3.2.3):** Rolled steel beam Lateral-Torsional Buckling (`check_steel_beam_ltb`) with $I_t$ / $I_w$ section properties, $M_{cr}$, and rolled-section LTB curves.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

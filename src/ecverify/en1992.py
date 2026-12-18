@@ -430,3 +430,121 @@ def design_rc_beam_stirrups(
         steps=steps,
         notes=notes,
     )
+
+
+def check_rc_punching_shear(
+    v_ed_kn: float,
+    d_mm: float,
+    rho_ly: float,
+    rho_lz: float,
+    concrete: Concrete,
+    *,
+    c1_mm: float | None = None,
+    c2_mm: float | None = None,
+    diameter_mm: float | None = None,
+    beta: float = 1.15,
+    sigma_cp_mpa: float = 0.0,
+    na: NationalAnnex = EN_RECOMMENDED,
+) -> CheckResult:
+    """Verify flat-slab punching shear at u_1 and strut crushing at u_0 (EN 1992-1-1 §6.4)."""
+    if v_ed_kn < 0 or d_mm <= 0 or rho_ly < 0 or rho_lz < 0 or beta <= 0:
+        raise ValueError("v_ed_kn, rho_ly, rho_lz must be >= 0 and d_mm, beta must be > 0.")
+
+    if diameter_mm is not None:
+        if diameter_mm <= 0:
+            raise ValueError("diameter_mm must be > 0.")
+        u_0_mm = math.pi * diameter_mm
+        u_1_mm = math.pi * (diameter_mm + 4.0 * d_mm)
+        col_desc = f"D={diameter_mm:.0f}mm"
+    elif c1_mm is not None and c2_mm is not None:
+        if c1_mm <= 0 or c2_mm <= 0:
+            raise ValueError("c1_mm and c2_mm must be > 0.")
+        u_0_mm = 2.0 * (c1_mm + c2_mm)
+        u_1_mm = u_0_mm + 4.0 * math.pi * d_mm
+        col_desc = f"{c1_mm:.0f}x{c2_mm:.0f}mm"
+    else:
+        raise ValueError("Provide either diameter_mm or both c1_mm and c2_mm.")
+
+    v_ed_1_mpa = (beta * v_ed_kn * 1e3) / (u_1_mm * d_mm)
+    v_ed_0_mpa = (beta * v_ed_kn * 1e3) / (u_0_mm * d_mm)
+
+    c_rd_c = 0.18 / na.gamma_c
+    k_scale = min(1.0 + math.sqrt(200.0 / d_mm), 2.0)
+    rho_l = min(math.sqrt(rho_ly * rho_lz), 0.02)
+    v_min = 0.035 * (k_scale**1.5) * math.sqrt(concrete.f_ck_mpa)
+    k_1 = 0.10
+
+    v_rd_c_main = c_rd_c * k_scale * ((100.0 * rho_l * concrete.f_ck_mpa) ** (1.0 / 3.0))
+    v_rd_c_mpa = max(v_rd_c_main, v_min) + k_1 * sigma_cp_mpa
+
+    nu = 0.6 * (1.0 - concrete.f_ck_mpa / 250.0)
+    v_rd_max_mpa = 0.4 * nu * concrete.f_cd_mpa(na)
+
+    util_u1 = v_ed_1_mpa / v_rd_c_mpa if v_rd_c_mpa > 0 else float("inf")
+    util_u0 = v_ed_0_mpa / v_rd_max_mpa if v_rd_max_mpa > 0 else float("inf")
+    passed = (v_ed_1_mpa <= v_rd_c_mpa) and (v_ed_0_mpa <= v_rd_max_mpa)
+
+    notes: list[str] = []
+    if v_ed_0_mpa > v_rd_max_mpa:
+        notes.append(
+            f"Column-face crushing: v_Ed,0 = {v_ed_0_mpa:.3f} MPa > v_Rd,max = "
+            f"{v_rd_max_mpa:.3f} MPa (§6.4.5(3)); increase slab depth or column size."
+        )
+    elif v_ed_1_mpa > v_rd_c_mpa:
+        notes.append(
+            "v_Ed > v_Rd,c at u_1 (v_Ed,0 <= v_Rd,max): punching shear reinforcement "
+            "required per EN 1992-1-1 §6.4.5."
+        )
+    else:
+        notes.append("No punching shear reinforcement required (v_Ed <= v_Rd,c).")
+
+    steps = (
+        CalcStep("Column perimeter", "u_0", "2*(c1+c2) or pi*D", u_0_mm, "mm", "§6.4.5(3)"),
+        CalcStep("Control perimeter (2d)", "u_1", "u_0 + 4*pi*d", u_1_mm, "mm", "§6.4.2"),
+        CalcStep(
+            "Applied stress at u_1",
+            "v_Ed",
+            "beta * V_Ed / (u_1 * d)",
+            v_ed_1_mpa,
+            "MPa",
+            "Eq. (6.38)",
+        ),
+        CalcStep(
+            "Applied stress at u_0",
+            "v_Ed,0",
+            "beta * V_Ed / (u_0 * d)",
+            v_ed_0_mpa,
+            "MPa",
+            "§6.4.5(3)",
+        ),
+        CalcStep(
+            "Max punching resistance",
+            "v_Rd,max",
+            "0.4 * nu * f_cd",
+            v_rd_max_mpa,
+            "MPa",
+            "§6.4.5(3)",
+        ),
+        CalcStep(
+            "Concrete punching resistance",
+            "v_Rd,c",
+            "max(C_Rd,c*k*(100*rho_l*f_ck)^(1/3), v_min) + k1*s_cp",
+            v_rd_c_mpa,
+            "MPa",
+            "Eq. (6.47)",
+        ),
+    )
+
+    return CheckResult(
+        name=f"RC Flat-Slab Punching Shear ({col_desc}, d={d_mm:.0f}mm)",
+        standard="EN 1992-1-1",
+        clause="§6.4.4 Eq. (6.47)",
+        demand=v_ed_1_mpa,
+        capacity=v_rd_c_mpa,
+        unit="MPa",
+        passed=passed,
+        utilization=max(util_u1, util_u0),
+        national_annex=f"{na.code} ({na.name})",
+        steps=steps,
+        notes=tuple(notes),
+    )

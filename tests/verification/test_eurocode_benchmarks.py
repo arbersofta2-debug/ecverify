@@ -12,18 +12,21 @@ from ecverify.en1992 import (
     RebarSteel,
     check_rc_beam_flexure,
     check_rc_beam_shear,
+    check_rc_punching_shear,
     design_rc_beam_flexure,
     design_rc_beam_stirrups,
 )
 from ecverify.en1993 import (
     SteelGrade,
     check_steel_beam_bending_shear,
+    check_steel_beam_ltb,
     check_steel_column_buckling,
     classify_section_bending,
     get_section,
 )
 from ecverify.en1997 import check_shallow_foundation_bearing
 from ecverify.en1998 import elastic_response_spectrum
+from ecverify.report import ReportBuilder
 
 
 def test_en1992_flexure_benchmark_uk_na() -> None:
@@ -180,3 +183,56 @@ def test_en1997_shallow_foundation_drained_and_undrained() -> None:
     )
     assert drained.passed is True
     assert drained.capacity == pytest.approx(3132.7, abs=5.0)
+
+
+def test_en1992_punching_shear_benchmark() -> None:
+    """Verify EN 1992-1-1 §6.4 flat-slab punching shear (400x400 mm interior column, d=220 mm).
+
+    C30/37, EN NA, rho_l = 0.008, V_Ed = 420 kN, beta = 1.15:
+      u_0 = 1600 mm, u_1 = 1600 + 4*pi*220 = 4364.60 mm
+      v_Ed = 1.15 * 420e3 / (4364.60 * 220) = 0.5030 MPa
+      k = min(1 + sqrt(200/220), 2.0) = 1.9535
+      v_Rd,c = 0.12 * 1.9535 * (100 * 0.008 * 30)^(1/3) = 0.6761 MPa
+    """
+    res = check_rc_punching_shear(
+        v_ed_kn=420.0,
+        d_mm=220.0,
+        rho_ly=0.008,
+        rho_lz=0.008,
+        concrete=Concrete.from_class("C30/37"),
+        c1_mm=400.0,
+        c2_mm=400.0,
+        beta=1.15,
+    )
+    assert res.passed is True
+    assert res.demand == pytest.approx(0.5030, abs=0.005)
+    assert res.capacity == pytest.approx(0.6761, abs=0.005)
+
+
+def test_en1993_ipe300_s355_ltb_benchmark() -> None:
+    """Verify EN 1993-1-1 §6.3.2.3 LTB for IPE 300 S355, L_cr = 4.5 m, C1 = 1.0."""
+    sec = get_section("IPE 300")
+    s355 = SteelGrade.from_name("S355")
+    res = check_steel_beam_ltb(sec, s355, m_ed_knm=100.0, l_cr_mm=4500.0, c1=1.0)
+    # Unreduced M_c,Rd = 223.08 kNm; LTB over 4.5m significantly reduces resistance
+    assert 100.0 < res.capacity < 160.0
+    assert res.passed is True
+
+    # Short unrestrained length (0.8m) should yield chi_LT = 1.0 (full plastic moment)
+    short = check_steel_beam_ltb(sec, s355, m_ed_knm=200.0, l_cr_mm=800.0, c1=1.0)
+    assert short.capacity == pytest.approx(223.082, abs=0.1)
+
+
+def test_report_builder_html_and_markdown() -> None:
+    """Verify ReportBuilder aggregates checks and escapes HTML safely."""
+    report = ReportBuilder(title="Test <Report>", project="Demo & Co", engineer="Arber")
+    report.add(
+        check_steel_beam_bending_shear(get_section("IPE 300"), SteelGrade.from_name("S355"), 150.0)
+    )
+    md = report.to_markdown()
+    html_out = report.to_html()
+    assert report.all_passed is True
+    assert "## Summary" in md
+    assert "Test &lt;Report&gt;" in html_out
+    assert "Demo &amp; Co" in html_out
+    assert "ALL CHECKS PASSED" in html_out

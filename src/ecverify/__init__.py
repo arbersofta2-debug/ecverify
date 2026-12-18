@@ -18,6 +18,7 @@ from ecverify.en1992 import (
     RebarSteel,
     check_rc_beam_flexure,
     check_rc_beam_shear,
+    check_rc_punching_shear,
     design_rc_beam_flexure,
     design_rc_beam_stirrups,
 )
@@ -25,12 +26,14 @@ from ecverify.en1993 import (
     ISection,
     SteelGrade,
     check_steel_beam_bending_shear,
+    check_steel_beam_ltb,
     check_steel_column_buckling,
     classify_section_bending,
     get_section,
 )
 from ecverify.en1997 import check_shallow_foundation_bearing
 from ecverify.en1998 import SpectrumPoint, elastic_response_spectrum
+from ecverify.report import ReportBuilder
 
 __all__ = [
     "Action",
@@ -45,13 +48,16 @@ __all__ = [
     "NATIONAL_ANNEXES",
     "NationalAnnex",
     "RebarSteel",
+    "ReportBuilder",
     "SpectrumPoint",
     "SteelGrade",
     "UK_NA",
     "check_rc_beam_flexure",
     "check_rc_beam_shear",
+    "check_rc_punching_shear",
     "check_shallow_foundation_bearing",
     "check_steel_beam_bending_shear",
+    "check_steel_beam_ltb",
     "check_steel_column_buckling",
     "classify_section_bending",
     "design_rc_beam_flexure",
@@ -63,4 +69,4 @@ __all__ = [
     "get_section",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

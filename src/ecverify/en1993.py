@@ -62,6 +62,8 @@ class ISection:
     area_mm2: float
     i_y_mm4: float
     i_z_mm4: float
+    i_t_mm4: float
+    i_w_mm6: float
     w_el_y_mm3: float
     w_pl_y_mm3: float
     a_vz_mm2: float
@@ -69,31 +71,148 @@ class ISection:
 
 SECTIONS: dict[str, ISection] = {
     "IPE 200": ISection(
-        "IPE 200", 200, 100, 5.6, 8.5, 12, 2850, 19.43e6, 1.42e6, 194.3e3, 220.6e3, 1400
+        "IPE 200",
+        200,
+        100,
+        5.6,
+        8.5,
+        12,
+        2850,
+        19.43e6,
+        1.42e6,
+        69.8e3,
+        12.99e9,
+        194.3e3,
+        220.6e3,
+        1400,
     ),
     "IPE 240": ISection(
-        "IPE 240", 240, 120, 6.2, 9.8, 15, 3910, 38.92e6, 2.84e6, 324.3e3, 366.6e3, 1914
+        "IPE 240",
+        240,
+        120,
+        6.2,
+        9.8,
+        15,
+        3910,
+        38.92e6,
+        2.84e6,
+        128.8e3,
+        37.39e9,
+        324.3e3,
+        366.6e3,
+        1914,
     ),
     "IPE 300": ISection(
-        "IPE 300", 300, 150, 7.1, 10.7, 15, 5380, 83.56e6, 6.04e6, 557.1e3, 628.4e3, 2568
+        "IPE 300",
+        300,
+        150,
+        7.1,
+        10.7,
+        15,
+        5380,
+        83.56e6,
+        6.04e6,
+        201.2e3,
+        125.9e9,
+        557.1e3,
+        628.4e3,
+        2568,
     ),
     "IPE 360": ISection(
-        "IPE 360", 360, 170, 8.0, 12.7, 18, 7270, 162.7e6, 10.43e6, 903.6e3, 1019.0e3, 3514
+        "IPE 360",
+        360,
+        170,
+        8.0,
+        12.7,
+        18,
+        7270,
+        162.7e6,
+        10.43e6,
+        373.2e3,
+        313.6e9,
+        903.6e3,
+        1019.0e3,
+        3514,
     ),
     "IPE 400": ISection(
-        "IPE 400", 400, 180, 8.6, 13.5, 21, 8450, 231.3e6, 13.18e6, 1156.0e3, 1307.0e3, 4269
+        "IPE 400",
+        400,
+        180,
+        8.6,
+        13.5,
+        21,
+        8450,
+        231.3e6,
+        13.18e6,
+        510.8e3,
+        490.0e9,
+        1156.0e3,
+        1307.0e3,
+        4269,
     ),
     "HEA 200": ISection(
-        "HEA 200", 190, 200, 6.5, 10.0, 18, 5380, 36.92e6, 13.36e6, 388.6e3, 429.5e3, 1808
+        "HEA 200",
+        190,
+        200,
+        6.5,
+        10.0,
+        18,
+        5380,
+        36.92e6,
+        13.36e6,
+        209.8e3,
+        108.0e9,
+        388.6e3,
+        429.5e3,
+        1808,
     ),
     "HEA 300": ISection(
-        "HEA 300", 290, 300, 8.5, 14.0, 27, 11250, 182.6e6, 63.10e6, 1260.0e3, 1383.0e3, 3728
+        "HEA 300",
+        290,
+        300,
+        8.5,
+        14.0,
+        27,
+        11250,
+        182.6e6,
+        63.10e6,
+        851.7e3,
+        1200.0e9,
+        1260.0e3,
+        1383.0e3,
+        3728,
     ),
     "HEB 200": ISection(
-        "HEB 200", 200, 200, 9.0, 15.0, 18, 7810, 56.96e6, 20.03e6, 569.6e3, 642.5e3, 2483
+        "HEB 200",
+        200,
+        200,
+        9.0,
+        15.0,
+        18,
+        7810,
+        56.96e6,
+        20.03e6,
+        592.8e3,
+        171.1e9,
+        569.6e3,
+        642.5e3,
+        2483,
     ),
     "HEB 300": ISection(
-        "HEB 300", 300, 300, 11.0, 19.0, 27, 14910, 251.7e6, 85.63e6, 1678.0e3, 1869.0e3, 4743
+        "HEB 300",
+        300,
+        300,
+        11.0,
+        19.0,
+        27,
+        14910,
+        251.7e6,
+        85.63e6,
+        1850.0e3,
+        1688.0e9,
+        1678.0e3,
+        1869.0e3,
+        4743,
     ),
 }
 
@@ -319,5 +438,118 @@ def check_steel_column_buckling(
         steps=steps,
         notes=(
             f"Buckling curve '{curve}' selected per EN 1993-1-1 Table 6.2 ({axis}-{axis} axis).",
+        ),
+    )
+
+
+def check_steel_beam_ltb(
+    section: ISection,
+    grade: SteelGrade,
+    m_ed_knm: float,
+    l_cr_mm: float,
+    *,
+    c1: float = 1.0,
+    na: NationalAnnex = EN_RECOMMENDED,
+) -> CheckResult:
+    """Verify Lateral-Torsional Buckling M_b,Rd of a rolled steel beam (EN 1993-1-1 §6.3.2.3)."""
+    if m_ed_knm < 0 or l_cr_mm <= 0 or c1 <= 0:
+        raise ValueError("m_ed_knm must be >= 0 and l_cr_mm, c1 must be > 0.")
+
+    sec_class = classify_section_bending(section, grade)
+    if sec_class == 4:
+        raise ValueError(f"{section.name} ({grade.name}) is Class 4; effective section required.")
+
+    w_y = section.w_pl_y_mm3 if sec_class in (1, 2) else section.w_el_y_mm3
+    g_mpa = grade.e_mpa / (2.0 * (1.0 + 0.3))
+    n_cr_z = (math.pi**2) * grade.e_mpa * section.i_z_mm4 / (l_cr_mm**2)
+    m_cr_nmm = (
+        c1
+        * n_cr_z
+        * math.sqrt(
+            (section.i_w_mm6 / section.i_z_mm4)
+            + ((l_cr_mm**2) * g_mpa * section.i_t_mm4)
+            / ((math.pi**2) * grade.e_mpa * section.i_z_mm4)
+        )
+    )
+    m_cr_knm = m_cr_nmm / 1e6
+
+    lambda_lt = math.sqrt((w_y * grade.f_y_mpa) / m_cr_nmm)
+    curve = "b" if (section.h_mm / section.b_mm) <= 2.0 else "c"
+    alpha_lt = BUCKLING_ALPHA[curve]
+    lambda_lt_0 = 0.4
+    beta = 0.75
+
+    if lambda_lt <= lambda_lt_0:
+        phi_lt = 0.5
+        chi_lt = 1.0
+    else:
+        phi_lt = 0.5 * (1.0 + alpha_lt * (lambda_lt - lambda_lt_0) + beta * (lambda_lt**2))
+        disc = max(0.0, (phi_lt**2) - beta * (lambda_lt**2))
+        chi_lt = min(1.0, 1.0 / (lambda_lt**2), 1.0 / (phi_lt + math.sqrt(disc)))
+
+    m_b_rd_knm = (chi_lt * w_y * grade.f_y_mpa / na.gamma_m1) / 1e6
+    utilization = m_ed_knm / m_b_rd_knm if m_b_rd_knm > 0 else float("inf")
+    passed = m_ed_knm <= m_b_rd_knm
+
+    steps = (
+        CalcStep(
+            "Elastic critical moment",
+            "M_cr",
+            "C1*N_cr,z*sqrt(Iw/Iz + L^2*G*It/(pi^2*E*Iz))",
+            m_cr_knm,
+            "kNm",
+            "§6.3.2.2",
+        ),
+        CalcStep(
+            "LTB slenderness", "lambda_LT", "sqrt(W_y * f_y / M_cr)", lambda_lt, "-", "Eq. (6.56)"
+        ),
+        CalcStep(
+            "LTB imperfection factor",
+            "alpha_LT",
+            f"Table 6.5 (curve {curve})",
+            alpha_lt,
+            "-",
+            "§6.3.2.3",
+        ),
+        CalcStep(
+            "LTB parameter",
+            "Phi_LT",
+            "0.5*[1+a_LT*(l_LT-0.4)+0.75*l_LT^2]",
+            phi_lt,
+            "-",
+            "Eq. (6.57)",
+        ),
+        CalcStep(
+            "LTB reduction factor",
+            "chi_LT",
+            "min(1, 1/l^2, 1/(Phi+sqrt(Phi^2-0.75*l^2)))",
+            chi_lt,
+            "-",
+            "Eq. (6.57)",
+        ),
+        CalcStep(
+            "Design LTB resistance",
+            "M_b,Rd",
+            "chi_LT * W_y * f_y / gamma_M1",
+            m_b_rd_knm,
+            "kNm",
+            "Eq. (6.55)",
+        ),
+    )
+
+    return CheckResult(
+        name=f"Steel Beam LTB ({section.name}, {grade.name}, L_cr={l_cr_mm / 1000:.2f}m)",
+        standard="EN 1993-1-1",
+        clause="§6.3.2.3 Eq. (6.55/6.57)",
+        demand=m_ed_knm,
+        capacity=m_b_rd_knm,
+        unit="kNm",
+        passed=passed,
+        utilization=utilization,
+        national_annex=f"{na.code} ({na.name})",
+        steps=steps,
+        notes=(
+            f"Rolled-section LTB curve '{curve}' "
+            f"(h/b = {section.h_mm / section.b_mm:.2f}, C1 = {c1:.2f}).",
         ),
     )
