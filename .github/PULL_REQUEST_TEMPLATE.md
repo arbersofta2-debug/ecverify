@@ -1,15 +1,15 @@
 ## Summary
 
-<!-- Describe the Eurocode clause, National Annex, or fix implemented in this PR. -->
+Describe the change, why it is needed, and any intentionally unsupported cases.
 
-## Eurocode Reference
+## References and verification
 
-- Standard & Clause:
-- Verification benchmark / worked example citation:
+- Standard edition, clause/table, and National Annex (if applicable):
+- Independent worked example or test reference (if applicable):
+- Commands run and results:
 
 ## Checklist
 
-- [ ] Explicit SI unit suffixes on parameters (`_mm`, `_mpa`, `_kn`, `_knm`, etc.)
-- [ ] Nationally Determined Parameters read from `NationalAnnex`
-- [ ] Unit + benchmark verification tests added under `tests/`
-- [ ] `pytest`, `ruff check src tests`, and `mypy src` pass
+- [ ] Calculation inputs and outputs identify their units, when applicable.
+- [ ] Nationally determined parameter values and sources are explicit, when applicable.
+- [ ] Tests cover the change, or the summary explains why no new test is needed.

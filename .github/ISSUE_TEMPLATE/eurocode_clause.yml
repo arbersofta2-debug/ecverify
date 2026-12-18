@@ -1,18 +1,18 @@
-name: Eurocode Clause Request
-description: Request a new Eurocode check or National Annex preset
+name: National Annex or Eurocode clause request
+description: Request a missing preset, calculation, or verification benchmark.
 labels: ["enhancement"]
 body:
   - type: input
-    id: standard
+    id: reference
     attributes:
-      label: Standard & Clause
-      placeholder: e.g., EN 1993-1-1 §6.3.2 Lateral-Torsional Buckling
+      label: Standard, edition, and scope
+      description: Give the part and clause/table, and the country and Annex edition where applicable.
     validations:
       required: true
   - type: textarea
     id: details
     attributes:
-      label: Scope & Reference Worked Example
-      description: Describe desired inputs/outputs and cite a textbook or JRC worked example if available.
+      label: Requested change and verification
+      description: List inputs, units, and expected outputs. For presets, identify the specific nationally determined parameters. Cite a shareable source or independent worked example; do not attach restricted standards text.
     validations:
       required: true

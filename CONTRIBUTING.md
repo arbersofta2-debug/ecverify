@@ -1,28 +1,30 @@
-# Contributing to `ecverify`
+# Contributing to ecverify
 
-Thank you for contributing to `ecverify`!
+## Add a National Annex preset in about 10 minutes
 
-## Engineering Standards for Pull Requests
+This is the edit-and-test loop **after** you have the applicable National Annex and an independently worked example. Source discovery and engineering verification take longer. A preset covers only the parameters represented in `NationalAnnex`; it is not a full implementation of a country’s Annex. `EN`, `UK`, `DE`, `FR`, and `IT` already exist.
 
-Every new Eurocode calculation or National Annex preset must meet these requirements:
+1. In [`src/ecverify/core.py`](src/ecverify/core.py), add a `NationalAnnex` instance beside the existing presets and register it in `NATIONAL_ANNEXES`. Give it an uppercase code and a descriptive name. Explicitly enter every verified non-default value; note the exact publication, edition, standard part and clause/table next to those values. Verify any inherited EN defaults relevant to your change. Do not silently imply support for parameters you did not check.
+2. In [`tests/verification/`](tests/verification/), copy the shape of an existing benchmark. Test name lookup and run at least one calculation that actually uses a changed parameter. Assert the independent expected result in the correct units with a justified tolerance; cite the example and use only material you can share.
+3. If you expose the preset at package level, add it to the imports and `__all__` in [`src/ecverify/__init__.py`](src/ecverify/__init__.py). Check [`src/ecverify/cli.py`](src/ecverify/cli.py) for help text enumerating the available preset codes. Open a PR describing the exact supported scope and any unverified parameters.
 
-1. **Clause citations:** Cite the exact Eurocode part, section, and equation number (e.g., `EN 1992-1-1 §6.2.2 Eq. (6.2a)`).
-2. **Explicit units:** Name all numeric parameters with SI engineering unit suffixes (`_mm`, `_mm2`, `_mpa`, `_kn`, `_knm`, `_s`, `_ms2`).
-3. **National Annex awareness:** Never hardcode nationally determined parameters (NDPs); read them from `NationalAnnex`.
-4. **Verification test:** Add at least one benchmark test in `tests/verification/` checked against a published Eurocode worked example or textbook with the citation in the docstring.
+From the repository root, run this PowerShell setup and check the existing UK baseline before changing the preset code:
 
-## Local Setup
-
-```bash
-pip install -e ".[dev]"
-pytest
-ruff check src tests
-mypy src
+```powershell
+python -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -e ".[dev]"
+& $py -c "from ecverify import get_national_annex; assert get_national_annex(' uk ').code == 'UK'"
+& $py -m ecverify.cli rc-beam --m-ed 50 --b 300 --d 450 --as-prov 804 --na UK --format json
+& $py -m pytest tests/verification -q
 ```
 
-## Reporting Bugs
+After the edit, repeat the lookup and CLI check with your new code in place of `UK`, using inputs valid for the check you added. Run the complete CI checks before opening the PR:
 
-Please open a GitHub issue with:
-- Input parameters and National Annex used
-- Expected result (with Eurocode clause or worked-example reference)
-- Actual `ecverify` output (`.to_dict()` or `.to_markdown()`)
+```powershell
+& $py -m ruff check src tests
+& $py -m mypy src
+& $py -m pytest -v
+```
+
+For other calculation changes, use explicit SI engineering units in parameter names, source nationally determined values from `NationalAnnex` where supported, and cite the edition, clause and equation where applicable. Never rely on a self-derived output as the only benchmark. For bugs and requests, use the [issue forms](.github/ISSUE_TEMPLATE/).
