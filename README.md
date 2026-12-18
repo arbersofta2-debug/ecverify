@@ -85,8 +85,20 @@ Useful when you want a small Python/CLI check you can run in CI and hand to a re
 
 ## Verification and contributions
 
-Two [published JRC worked examples](docs/VALIDATION.md) cover selected first-generation concrete beam shear/stirrups and punching checks. The documented differences versus the printed values are within 0.22% for these five comparisons.
+Two [published JRC worked examples](docs/VALIDATION.md) cover selected first-generation concrete beam shear, stirrups, and punching checks. These five comparisons are not validation of a complete design.
+
+| Published JRC check | Printed | ecverify | Difference |
+| --- | ---: | ---: | ---: |
+| Beam: concrete shear resistance | 47.90 kN | 47.902365 kN | +0.0049% |
+| Beam: strut resistance | 259.8 kN | 259.758621 kN | −0.0159% |
+| Beam: required stirrups | 317 mm²/m | 317.438471 mm²/m | +0.1383% |
+| Column B2: punching demand | 1.22 MPa | 1.217370 MPa | −0.2156% |
+| Column B2: concrete punching resistance | 0.66 MPa | 0.659504 MPa | −0.0752% |
+
+**Spot a discrepancy? [Open a verification issue](https://github.com/arbersofta2-debug/ecverify/issues/new?template=eurocode_clause.yml).** Include the edition, Annex, inputs and a reproducible reference.
 
 The [worked-example and regression tests](tests/verification/test_eurocode_benchmarks.py) cover selected calculations, not every check or national factor. See [0.6.0 feature tests](tests/test_v060_features.py) and [Contributing](CONTRIBUTING.md) for how to add a sourced preset or reproducible example.
+
+**Missing your country's National Annex? Start the patch in five minutes.** Use the [copy-paste preset template](CONTRIBUTING.md) and browse the [open good first issues](https://github.com/arbersofta2-debug/ecverify/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22). Verifying and citing national factors is a separate step.
 
 [Changelog](CHANGELOG.md) · [Security policy](SECURITY.md) · [MIT license](LICENSE)
