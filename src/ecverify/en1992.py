@@ -548,3 +548,185 @@ def check_rc_punching_shear(
         steps=steps,
         notes=tuple(notes),
     )
+
+
+def _render_nm_svg(
+    curve_pts: list[tuple[float, float]],
+    m_ed_knm: float,
+    n_ed_kn: float,
+    passed: bool,
+) -> str:
+    """Render a zero-dependency inline SVG N-M interaction diagram (M on X, N on Y)."""
+    w, h, pad = 420, 260, 44
+    max_m = max(max(pt[0] for pt in curve_pts), m_ed_knm, 1.0) * 1.12
+    max_n = max(max(pt[1] for pt in curve_pts), n_ed_kn, 1.0) * 1.12
+    min_n = min(min(pt[1] for pt in curve_pts), n_ed_kn, 0.0) * 1.12
+    span_n = max(max_n - min_n, 1.0)
+
+    def sx(m_val: float) -> float:
+        return pad + (m_val / max_m) * (w - 2 * pad)
+
+    def sy(n_val: float) -> float:
+        return (h - pad) - ((n_val - min_n) / span_n) * (h - 2 * pad)
+
+    poly = " ".join(f"{sx(m):.1f},{sy(n):.1f}" for m, n in curve_pts)
+    y0 = sy(0.0)
+    pt_color = "#16a34a" if passed else "#dc2626"
+    px, py = sx(m_ed_knm), sy(n_ed_kn)
+
+    return (
+        f"<svg viewBox='0 0 {w} {h}' width='{w}' height='{h}' "
+        "xmlns='http://www.w3.org/2000/svg' role='img' aria-label='RC Column N-M Diagram'>"
+        f"<rect width='{w}' height='{h}' fill='#ffffff' rx='6' stroke='#e5e7eb'/>"
+        f"<line x1='{pad}' y1='{y0:.1f}' x2='{w - pad}' y2='{y0:.1f}' "
+        "stroke='#9ca3af' stroke-dasharray='3,3'/>"
+        f"<line x1='{pad}' y1='{pad}' x2='{pad}' y2='{h - pad}' stroke='#374151'/>"
+        f"<polygon points='{sx(0):.1f},{sy(curve_pts[0][1]):.1f} {poly} "
+        f"{sx(0):.1f},{sy(curve_pts[-1][1]):.1f}' fill='#dbeafe' fill-opacity='0.45'/>"
+        f"<polyline points='{poly}' fill='none' stroke='#1d4ed8' stroke-width='2.2'/>"
+        f"<circle cx='{px:.1f}' cy='{py:.1f}' r='4.5' fill='{pt_color}' "
+        "stroke='#fff' stroke-width='1.2'/>"
+        f"<text x='{w / 2:.0f}' y='{h - 10}' font-size='11' text-anchor='middle' "
+        "fill='#374151'>M_Rd / M_Ed [kNm]</text>"
+        f"<text x='14' y='{h / 2:.0f}' font-size='11' text-anchor='middle' fill='#374151' "
+        f"transform='rotate(-90 14 {h / 2:.0f})'>N_Rd / N_Ed [kN]</text>"
+        "</svg>"
+    )
+
+
+def check_rc_column_nm(
+    n_ed_kn: float,
+    m_ed_knm: float,
+    b_mm: float,
+    h_mm: float,
+    d_prime_mm: float,
+    as_total_mm2: float,
+    concrete: Concrete,
+    rebar: RebarSteel,
+    *,
+    na: NationalAnnex = EN_RECOMMENDED,
+) -> CheckResult:
+    """Verify rectangular RC column under combined axial force & bending (EN 1992-1-1 §6.1).
+
+    Computes the strain-compatibility N-M interaction envelope, enforces minimum eccentricity
+    e_0 = max(h/30, 20 mm) per §6.1(4), and embeds an inline SVG interaction diagram.
+    """
+    if b_mm <= 0 or h_mm <= 0 or d_prime_mm <= 0 or d_prime_mm >= 0.5 * h_mm or as_total_mm2 <= 0:
+        raise ValueError("Require b_mm, h_mm, as_total_mm2 > 0 and 0 < d_prime_mm < h_mm / 2.")
+
+    f_cd = concrete.f_cd_mpa(na)
+    f_yd = rebar.f_yd_mpa(na)
+    e_s = rebar.e_s_mpa
+    eps_cu = 0.0035
+    lam = 0.8
+    d_mm = h_mm - d_prime_mm
+    as_face = 0.5 * as_total_mm2
+
+    # Minimum eccentricity (§6.1(4))
+    e_0_mm = max(h_mm / 30.0, 20.0)
+    m_min_knm = abs(n_ed_kn) * e_0_mm / 1e3 if n_ed_kn > 0 else 0.0
+    m_eff_knm = max(abs(m_ed_knm), m_min_knm)
+
+    # Build N-M interaction envelope from pure compression -> pure tension
+    sig_c2 = min(0.002 * e_s, f_yd)
+    n_max_kn = (f_cd * b_mm * h_mm + as_total_mm2 * sig_c2) / 1e3
+    n_min_kn = (-as_total_mm2 * f_yd) / 1e3
+
+    envelope: list[tuple[float, float]] = [(0.0, n_max_kn)]
+    for i in range(60, 0, -1):
+        # Neutral axis depth x from 2.2*h down to 0.04*h
+        ratio = 0.04 + (2.16 * ((i / 60.0) ** 1.8))
+        x_mm = ratio * h_mm
+        a_mm = min(lam * x_mm, h_mm)
+        f_c_n = f_cd * b_mm * a_mm
+
+        eps_1 = eps_cu * (1.0 - d_prime_mm / x_mm)
+        eps_2 = eps_cu * (1.0 - d_mm / x_mm)
+        sig_1 = max(-f_yd, min(f_yd, eps_1 * e_s))
+        sig_2 = max(-f_yd, min(f_yd, eps_2 * e_s))
+
+        n_rd_kn = (f_c_n + as_face * (sig_1 + sig_2)) / 1e3
+        m_rd_knm = (
+            f_c_n * (0.5 * h_mm - 0.5 * a_mm)
+            + as_face * sig_1 * (0.5 * h_mm - d_prime_mm)
+            - as_face * sig_2 * (d_mm - 0.5 * h_mm)
+        ) / 1e6
+        envelope.append((max(0.0, m_rd_knm), min(n_max_kn, n_rd_kn)))
+    envelope.append((0.0, n_min_kn))
+
+    # Interpolate M_Rd capacity at level N = n_ed_kn (and check axial bounds)
+    if n_ed_kn > n_max_kn or n_ed_kn < n_min_kn:
+        m_rd_at_n = 0.0
+    else:
+        m_candidates: list[float] = []
+        for (m1, n1), (m2, n2) in zip(envelope, envelope[1:], strict=False):
+            if (n1 >= n_ed_kn >= n2) or (n2 >= n_ed_kn >= n1):
+                if abs(n1 - n2) < 1e-9:
+                    m_candidates.append(max(m1, m2))
+                else:
+                    t = (n_ed_kn - n2) / (n1 - n2)
+                    m_candidates.append(m2 + t * (m1 - m2))
+        m_rd_at_n = max(m_candidates) if m_candidates else 0.0
+
+    axial_util = n_ed_kn / n_max_kn if n_ed_kn >= 0 else abs(n_ed_kn) / abs(n_min_kn)
+    moment_util = (
+        0.0
+        if m_eff_knm == 0.0 and axial_util <= 1.0
+        else (m_eff_knm / m_rd_at_n if m_rd_at_n > 0 else float("inf"))
+    )
+    utilization = max(axial_util, moment_util)
+    passed = (n_min_kn <= n_ed_kn <= n_max_kn) and (m_eff_knm <= m_rd_at_n)
+
+    peak_m, peak_n = max(envelope, key=lambda pt: pt[0])
+    svg = _render_nm_svg(envelope, m_eff_knm, n_ed_kn, passed)
+
+    steps = (
+        CalcStep(
+            "Pure compression resistance",
+            "N_Rd,max",
+            "f_cd*b*h + A_s*sigma_s(0.002)",
+            n_max_kn,
+            "kN",
+            "§6.1",
+        ),
+        CalcStep("Minimum eccentricity", "e_0", "max(h/30, 20 mm)", e_0_mm, "mm", "§6.1(4)"),
+        CalcStep(
+            "Effective design moment",
+            "M_Ed,eff",
+            "max(|M_Ed|, N_Ed * e_0)",
+            m_eff_knm,
+            "kNm",
+            "§6.1(4)",
+        ),
+        CalcStep(
+            "Peak interaction moment",
+            "M_Rd,peak",
+            f"Balanced point at N={peak_n:.0f} kN",
+            peak_m,
+            "kNm",
+            "§6.1",
+        ),
+        CalcStep(
+            "Moment resistance at N_Ed",
+            "M_Rd(N_Ed)",
+            "Interpolated on N-M envelope",
+            m_rd_at_n,
+            "kNm",
+            "§6.1",
+        ),
+    )
+
+    return CheckResult(
+        name=f"RC Column N-M Interaction ({b_mm:.0f}x{h_mm:.0f}mm, N_Ed={n_ed_kn:.0f}kN)",
+        standard="EN 1992-1-1",
+        clause="§6.1 (N-M Interaction)",
+        demand=m_eff_knm,
+        capacity=m_rd_at_n,
+        unit="kNm",
+        passed=passed,
+        utilization=utilization,
+        national_annex=f"{na.code} ({na.name})",
+        steps=steps,
+        notes=(f"Axial ratio N_Ed / N_Rd,max = {axial_util:.3f}.",),
+        svg_diagram=svg,
+    )

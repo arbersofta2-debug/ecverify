@@ -94,6 +94,7 @@ class ReportBuilder:
             if res.notes:
                 items = "".join(f"<li>{esc(n)}</li>" for n in res.notes)
                 notes_html = f"<ul class='notes'>{items}</ul>"
+            svg_html = f"<div class='diagram'>{res.svg_diagram}</div>" if res.svg_diagram else ""
 
             detail_blocks.append(
                 f"<section class='card'>"
@@ -104,7 +105,7 @@ class ReportBuilder:
                 f"Capacity: <strong>{res.capacity:.3f} {esc(res.unit)}</strong></p>"
                 f"<table><thead><tr><th>Step</th><th>Symbol</th><th>Formula</th>"
                 f"<th class='num'>Value</th><th>Unit</th><th>Clause</th></tr></thead>"
-                f"<tbody>{step_rows}</tbody></table>{notes_html}</section>"
+                f"<tbody>{step_rows}</tbody></table>{svg_html}{notes_html}</section>"
             )
 
         meta_parts = []
@@ -140,6 +141,7 @@ class ReportBuilder:
             ".pct{font-size:.82rem;font-variant-numeric:tabular-nums;}"
             ".meta{color:#4b5563;font-size:.88rem;margin:.25rem 0 .6rem;}"
             ".notes{margin:.6rem 0 0;padding-left:1.2rem;color:#374151;font-size:.86rem;}"
+            ".diagram{margin-top:.85rem;text-align:center;}"
             "@media print{body{background:#fff;margin:0;max-width:none;}.card{box-shadow:none;}}"
             "</style></head><body>"
             f"<header><div><h1>{esc(self.title)}</h1>"

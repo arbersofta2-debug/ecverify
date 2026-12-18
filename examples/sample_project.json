@@ -1,0 +1,65 @@
+{
+  "title": "Mixed-Use Building — Multi-Eurocode Verification Package",
+  "project": "Block A Structural Submission",
+  "engineer": "ecverify Batch Engine",
+  "national_annex": "UK",
+  "checks": [
+    {
+      "type": "rc_beam_flexure",
+      "m_ed_knm": 180.0,
+      "b_mm": 300.0,
+      "d_mm": 450.0,
+      "as_prov_mm2": 1256.6,
+      "concrete": "C30/37",
+      "rebar": "B500B"
+    },
+    {
+      "type": "rc_column_nm",
+      "n_ed_kn": 950.0,
+      "m_ed_knm": 145.0,
+      "b_mm": 400.0,
+      "h_mm": 400.0,
+      "d_prime_mm": 50.0,
+      "as_total_mm2": 2513.3,
+      "concrete": "C30/37",
+      "rebar": "B500B"
+    },
+    {
+      "type": "rc_punching_shear",
+      "v_ed_kn": 420.0,
+      "d_mm": 220.0,
+      "rho_ly": 0.008,
+      "rho_lz": 0.008,
+      "c1_mm": 400.0,
+      "c2_mm": 400.0,
+      "concrete": "C30/37"
+    },
+    {
+      "type": "steel_beam_ltb",
+      "section": "IPE 300",
+      "grade": "S355",
+      "m_ed_knm": 110.0,
+      "l_cr_mm": 4500.0,
+      "c1": 1.13
+    },
+    {
+      "type": "timber_beam",
+      "b_mm": 140.0,
+      "h_mm": 360.0,
+      "m_ed_knm": 32.0,
+      "v_ed_kn": 28.0,
+      "timber": "GL28H",
+      "service_class": 1,
+      "load_duration": "medium-term"
+    },
+    {
+      "type": "shallow_foundation",
+      "v_ed_kn": 950.0,
+      "b_m": 2.0,
+      "l_m": 2.5,
+      "phi_deg": 32.0,
+      "gamma_knm3": 19.0,
+      "embedment_d_m": 1.2
+    }
+  ]
+}

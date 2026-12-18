@@ -76,3 +76,28 @@ def test_cli_spectrum_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["se_ms2"] == pytest.approx(2.45 * 1.15 * 2.5, rel=1e-6)
+
+
+def test_cli_batch_and_schema(
+    capsys: pytest.CaptureFixture[str], tmp_path: pytest.TempPathFactory
+) -> None:
+    assert main(["schema"]) == 0
+    schema = json.loads(capsys.readouterr().out)
+    assert "checks" in schema["properties"]
+
+    html_out = tmp_path / "demo.html"  # type: ignore[operator]
+    code = main(
+        [
+            "batch",
+            "examples/sample_project.json",
+            "--html",
+            str(html_out),
+            "--format",
+            "json",
+        ]
+    )
+    assert code == 0
+    batch_payload = json.loads(capsys.readouterr().out)
+    assert batch_payload["all_passed"] is True
+    assert len(batch_payload["results"]) == 6
+    assert "<svg " in html_out.read_text(encoding="utf-8")

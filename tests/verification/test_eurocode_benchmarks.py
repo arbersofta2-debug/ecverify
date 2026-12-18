@@ -12,6 +12,7 @@ from ecverify.en1992 import (
     RebarSteel,
     check_rc_beam_flexure,
     check_rc_beam_shear,
+    check_rc_column_nm,
     check_rc_punching_shear,
     design_rc_beam_flexure,
     design_rc_beam_stirrups,
@@ -24,6 +25,7 @@ from ecverify.en1993 import (
     classify_section_bending,
     get_section,
 )
+from ecverify.en1995 import TimberGrade, check_timber_beam
 from ecverify.en1997 import check_shallow_foundation_bearing
 from ecverify.en1998 import elastic_response_spectrum
 from ecverify.report import ReportBuilder
@@ -236,3 +238,40 @@ def test_report_builder_html_and_markdown() -> None:
     assert "Test &lt;Report&gt;" in html_out
     assert "Demo &amp; Co" in html_out
     assert "ALL CHECKS PASSED" in html_out
+
+
+def test_en1992_rc_column_nm_interaction_and_svg() -> None:
+    """Verify 400x400 RC column N-M interaction check & inline SVG generation."""
+    c30 = Concrete.from_class("C30/37")
+    b500 = RebarSteel.from_grade("B500B")
+    # 8 Ø20 = 2513.3 mm^2, N_Ed = 950 kN, M_Ed = 145 kNm
+    res = check_rc_column_nm(950.0, 145.0, 400.0, 400.0, 50.0, 2513.3, c30, b500)
+    assert res.passed is True
+    assert res.capacity > 200.0
+    assert "<svg " in res.svg_diagram and "</svg>" in res.svg_diagram
+
+    # Excessive moment should fail cleanly
+    fail = check_rc_column_nm(950.0, 450.0, 400.0, 400.0, 50.0, 2513.3, c30, b500)
+    assert fail.passed is False
+
+
+def test_en1995_glulam_timber_beam_benchmark() -> None:
+    """Verify EN 1995-1-1 §6.1.6/§6.1.7 for 140x360 GL28h beam (SC1, medium-term).
+
+    GL28h: f_m,k = 28 MPa, f_v,k = 3.5 MPa, gamma_M = 1.25, k_mod = 0.80
+      k_h = min((600/360)^0.1, 1.1) = 1.0524
+      f_m,d = 1.0524 * 0.80 * 28 / 1.25 = 18.859 MPa
+      W_y = 140 * 360^2 / 6 = 3.024e6 mm^3 -> sigma_m,d(32 kNm) = 10.582 MPa
+    """
+    res = check_timber_beam(
+        140.0,
+        360.0,
+        m_ed_knm=32.0,
+        v_ed_kn=28.0,
+        timber=TimberGrade.from_class("GL28h"),
+        service_class=1,
+        load_duration="medium-term",
+    )
+    assert res.passed is True
+    assert res.demand == pytest.approx(10.582, abs=0.05)
+    assert res.capacity == pytest.approx(18.859, abs=0.05)

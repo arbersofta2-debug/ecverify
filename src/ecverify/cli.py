@@ -7,7 +7,9 @@ import dataclasses
 import json
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
+from ecverify.batch import get_batch_json_schema, run_batch_spec
 from ecverify.core import CheckResult, get_national_annex
 from ecverify.en1992 import Concrete, RebarSteel, check_rc_beam_flexure, check_rc_beam_shear
 from ecverify.en1993 import SteelGrade, check_steel_beam_bending_shear, get_section
@@ -72,6 +74,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--q", type=float, default=None, help="Optional behavior factor q for S_d(T)")
     sp.add_argument("--format", choices=("markdown", "json"), default="markdown")
 
+    # batch
+    bt = sub.add_parser("batch", help="Run a multi-check JSON project specification")
+    bt.add_argument("spec_path", help="Path to JSON project specification file")
+    bt.add_argument("--html", default=None, help="Optional path to write print-ready HTML report")
+    bt.add_argument("--md", default=None, help="Optional path to write Markdown report")
+    bt.add_argument("--format", choices=("markdown", "json"), default="markdown")
+
+    # schema
+    sub.add_parser("schema", help="Emit JSON Schema for batch specs & AI-agent tool calls")
+
     return parser
 
 
@@ -129,6 +141,29 @@ def main(argv: Sequence[str] | None = None) -> int:
             if pt.sd_ms2 is not None:
                 print(f"- **Design Sd(T):** `{pt.sd_ms2:.4f} m/s^2`")
         return 0
+
+    if args.command == "schema":
+        print(json.dumps(get_batch_json_schema(), indent=2))
+        return 0
+
+    if args.command == "batch":
+        spec_data = json.loads(Path(args.spec_path).read_text(encoding="utf-8"))
+        report = run_batch_spec(spec_data)
+        if args.html:
+            report.save_html(args.html)
+        if args.md:
+            report.save_markdown(args.md)
+        if args.format == "json":
+            payload = {
+                "title": report.title,
+                "project": report.project,
+                "all_passed": report.all_passed,
+                "results": [r.to_dict() for r in report.results],
+            }
+            print(json.dumps(payload, indent=2))
+        else:
+            print(report.to_markdown())
+        return 0 if report.all_passed else 1
 
     return 2
 

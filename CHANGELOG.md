@@ -5,6 +5,14 @@ All notable changes to `ecverify` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-18
+
+### Added
+- **EN 1992-1-1 (§6.1 Column $N$–$M$ Interaction + SVG Diagram):** `check_rc_column_nm` computes strain-compatibility axial-moment interaction envelopes, enforces §6.1(4) minimum eccentricity, and embeds zero-dependency inline vector SVG $N$–$M$ diagrams in HTML reports.
+- **EN 1995-1-1 (Timber Structures):** `TimberGrade` (`C16`–`C30`, `GL24h`–`GL32h`) and `check_timber_beam` (§6.1.6 bending & §6.1.7 shear with $k_{\text{mod}}$, $k_h$, $k_{cr}$).
+- **Declarative JSON Batch Engine & AI Guardrail Schema (`ecverify batch`, `ecverify schema`):** Run multi-member JSON project specifications directly from the CLI or AI coding agents.
+- Live GitHub Pages demo report workflow (`.github/workflows/pages.yml`) and `examples/sample_project.json`.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

@@ -122,6 +122,7 @@ class CheckResult:
     national_annex: str
     steps: tuple[CalcStep, ...] = field(default_factory=tuple)
     notes: tuple[str, ...] = field(default_factory=tuple)
+    svg_diagram: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
