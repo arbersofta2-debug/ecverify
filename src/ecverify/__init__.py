@@ -1,5 +1,6 @@
 """ecverify: Zero-dependency, National-Annex-aware Eurocode verification engine."""
 
+from ecverify.annex import compare_national_annexes
 from ecverify.batch import get_batch_json_schema, run_batch_spec
 from ecverify.core import (
     DE_NA,
@@ -95,6 +96,7 @@ __all__ = [
     "check_timber_beam_deflection",
     "classify_section_bending",
     "compare_ec2_shear_generations",
+    "compare_national_annexes",
     "design_rc_beam_flexure",
     "design_rc_beam_stirrups",
     "design_steel_beam_from_loads",

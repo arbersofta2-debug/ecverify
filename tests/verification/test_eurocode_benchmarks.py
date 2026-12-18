@@ -1,4 +1,4 @@
-"""Benchmark verification tests against canonical Eurocode worked examples."""
+"""Regression checks with in-test hand calculations and output assertions."""
 
 from __future__ import annotations
 
