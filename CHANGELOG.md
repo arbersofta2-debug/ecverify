@@ -5,6 +5,14 @@ All notable changes to `ecverify` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-19
+
+- Compare mapped major-axis steel force schedules with `ecverify review`.
+- Filter standalone HTML by status, inspect governing cases and export JSON with `--format json`.
+- Generate an optional synthetic eight-beam DXF using the same statuses as the report.
+- Reject duplicate or unmatched stations, unsupported actions and ambiguous numeric input.
+- Show the installed version with `ecverify --version`. Runtime dependencies remain empty.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

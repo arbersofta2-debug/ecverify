@@ -23,8 +23,9 @@ jobs:
           python-version: "3.12"
       - name: Build interactive playground and full SVG report
         run: |
-          pip install -e .
+          python -m pip install . -r integrations/review/requirements.txt
           mkdir -p _site
+          python integrations/review/build.py _site/review
           cp web/index.html _site/index.html
           ecverify batch examples/sample_project.json --html _site/report.html
           ecverify schema > _site/schema.json

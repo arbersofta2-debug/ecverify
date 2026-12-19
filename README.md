@@ -7,6 +7,27 @@ Run selected Eurocode checks in Python, trace the inputs and calculations, and e
 [![MIT license](docs/assets/badge-mit.png)](LICENSE)
 [![Live playground](docs/assets/badge-playground.png)](https://arbersofta2-debug.github.io/ecverify/)
 
+## Compare steel revisions in 0.7.0
+
+Which member crossed its checked limit, and which load case now governs?
+Run this two-case example from a checkout with Python 3.10 or newer.
+
+```sh
+python -m pip install .
+ecverify review examples/review-A.csv examples/review-B.csv --html review.html --format json
+```
+
+| Member | Baseline A | Revision B | Change |
+| --- | --- | --- | --- |
+| B02 | ULS-1 · 84.7222% | ULS-2 · 108.9286% | NEW · +24.21 percentage points |
+
+**Exit 1 is intentional.** Open `review.html` to compare signed forces side by side.
+Exit 0 means all supplied B rows are within the selected limits. Exit 2 means
+the review could not be completed. A missing row in both files can still go undetected.
+
+See the [CSV contract and eight-beam DXF example](integrations/review/README.md)
+and the [RFEM verification scope](docs/VALIDATION.md#mapped-steel-revision-pilot).
+
 ## Quick start
 
 Requires Python 3.10 or newer. This example also works with the current PyPI release.
@@ -22,7 +43,7 @@ The result reports a demand of **180.0 kNm**, a resistance of **216.59 kNm**, an
 
 ### Generate the sample calculation sheet
 
-The full example below uses **0.6.0** features that are not present in **0.3.0**. To use the repository version, run this from the checkout:
+Run the full example from the checkout.
 
 ```sh
 python -m pip install .
@@ -33,7 +54,7 @@ Open `calc-sheet.html` in a browser to view or print it. HTML reports include SV
 
 ### Compare National Annex factor sets
 
-This example uses the 0.6.0 source. It holds the beam inputs constant and returns both original calculation traces.
+This example holds the beam inputs constant and returns both original calculation traces.
 
 ```python
 from ecverify import Concrete, RebarSteel, check_rc_beam_flexure, compare_national_annexes

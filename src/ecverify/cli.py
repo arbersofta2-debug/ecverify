@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import dataclasses
 import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from ecverify import __version__
 from ecverify.batch import get_batch_json_schema, run_batch_spec
 from ecverify.core import CheckResult, get_national_annex
 from ecverify.csv_runner import run_csv_member_schedule, write_csv_results
@@ -22,6 +24,7 @@ from ecverify.en1993 import (
 from ecverify.en1998 import elastic_response_spectrum
 from ecverify.gen2 import compare_ec2_shear_generations
 from ecverify.mcp_server import serve_stdio
+from ecverify.review import review
 
 
 def _emit_check(result: CheckResult, fmt: str) -> int:
@@ -37,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="ecverify",
         description="National-Annex-aware Eurocode structural verification CLI.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     # rc-beam
@@ -126,12 +130,28 @@ def build_parser() -> argparse.ArgumentParser:
     g2.add_argument("--concrete", default="C30/37")
     g2.add_argument("--d-lower", type=float, default=16.0, help="Max aggregate size D_lower [mm]")
 
+    rev = sub.add_parser(
+        "review",
+        help="Compare paired steel force CSVs",
+        description="Compare mapped EN major-y bending and shear schedules.",
+        epilog="Exit 0: within limits. Exit 1: exceedance in B. Exit 2: invalid review.",
+    )
+    rev.add_argument("first", type=Path, help="Baseline CSV (A)")
+    rev.add_argument("second", type=Path, help="Revised CSV (B)")
+    rev.add_argument("--html", type=Path, help="Write a standalone comparison report")
+    rev.add_argument("--format", choices=["text", "json"], default="text", help="Console output")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "review":
+        try:
+            return review(args.first, args.second, args.html, as_json=args.format == "json")
+        except (OSError, ValueError, csv.Error) as error:
+            print(f"Invalid review: {error}", file=sys.stderr)
+            return 2
 
     if args.command == "rc-beam":
         res = check_rc_beam_flexure(
