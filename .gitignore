@@ -11,3 +11,10 @@ venv/
 .coverage
 htmlcov/
 examples/*.html
+_site/
+*.rf6
+*.rf6bak
+*.rs9
+*.rs9bak
+integrations/review/raw/
+integrations/review/mapped/

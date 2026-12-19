@@ -7,11 +7,10 @@ from pathlib import Path
 import ezdxf
 from ezdxf import zoom
 
-from ecverify.review import FIELDS, review
+from ecverify.review import FIELDS, compare, read_schedule, review
 
 # ULS-2 intensities in A and B. Only B02 reproduces the plan's load pair.
 LOADS = [(32, 34), (36, 54), (40, 45), (46, 56), (53, 38), (35, 39), (56, 52), (38, 44)]
-STATUS = ["WITHIN", "NEW", "WITHIN", "NEW", "RESOLVED", "WITHIN", "OPEN", "WITHIN"]
 
 
 def generate(root):
@@ -61,13 +60,15 @@ def generate(root):
 
     label("REVISION B   /   STEEL REVIEW", 0, 10, 0.35)
     label("Synthetic teaching example   /   selected checks only   /   metres", 0, 9.45, 0.18)
-    for i, status in enumerate(STATUS):
+    a, b = (read_schedule(root / f"{revision}.csv") for revision in "AB")
+    for i, item in enumerate(compare(a, b)):
+        status = item.status
         y = round((7 - i) * 1.2, 1)
         attrs = {"layer": "ECV-" + status}
         space.add_line((0, y), (6, y), dxfattribs=attrs)
         if status in ("NEW", "OPEN"):
-            space.add_circle((3, y), 0.25, dxfattribs=attrs)
-        label(f"B{i + 1:02}", -0.85, y - 0.1)
+            space.add_circle((item.new[2], y), 0.25, dxfattribs=attrs)
+        label(item.member, -0.85, y - 0.1)
         label(status, 6.35, y - 0.1)
     zoom.extents(space, factor=1.15)
     doc.saveas(root / "review-B.dxf")

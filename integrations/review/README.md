@@ -14,7 +14,16 @@ The demo intentionally exits 1 on the last command. Exit 0 means all supplied B
 rows are within the checked limits. Exit 1 means at least one exceeds them.
 Exit 2 indicates invalid inputs or output failure. Discard stale reports on error.
 
+Use `--format json` for machine-readable stdout. Each member includes its paired
+row count, status, and governing `a` and `b` records. Utilization is a ratio
+(1.0 is 100%). When high shear exhausts bending resistance, utilization is
+`null` and `passed` is false. HTML changes are in percentage points. Ties
+use the first combination in lexical order, then the smallest station.
+The HTML filter runs locally. Printing includes all members.
+
 Use comma-separated UTF-8 with decimal points and this exact header.
+Do not use thousands separators, underscores or embedded control characters.
+Numbers must round-trip through Python float without decimal value loss.
 
 ```csv
 member_id,combination,x_m,section,grade,na,edition,axis,n_kn,vy_kn,t_knm,mz_knm,my_knm,vz_kn

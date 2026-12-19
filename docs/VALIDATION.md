@@ -5,6 +5,28 @@ repository's own hand calculations and regression tests. Agreement on these
 examples does not establish Eurocode compliance, coverage of a complete
 design, suitability for a project, or validation of every National Annex.
 
+## Mapped steel revision pilot
+
+On 19 December 2026, a Windows pilot used RFEM Student Demo 6.14.0002.188
+with one 6 m IPE 300 S355 member. The model used first-order linear analysis,
+a pin and roller, torsional restraint, no self-weight and two independent
+uniform loads. The second load changed from 36 to 54 kN/m. The first stayed
+at 42 kN/m. These case names are teaching labels.
+
+Four internal-force tables were copied manually at five decimal places.
+At 13 stations per case, from 0 to 6 m in 0.5 m steps, all 52 rows matched the
+teaching equations to the recorded precision. For this orientation, RFEM's
+positive sagging My was negated and Vz retained. In the mapped convention,
+My = −wx(6−x)/2 and Vz = w(3−x). The governing case switched at 3 m from
+ULS-1 (189 kNm) to ULS-2 (243 kNm). The ecverify resistance was 223.082 kNm.
+
+The [public example](../integrations/review/README.md) regenerates analytical
+inputs independently. Private models and copied tables are excluded. The pilot
+checks mapped forces for this model only. It does not validate a native importer,
+RSTAB, stability design or a complete structural design. AutoCAD 2026.1.1 Core
+Console reproduced the synthetic drawing geometry after an R2010 DXF round-trip.
+Plot appearance and production drawing placement were outside that comparison.
+
 ## Published worked examples: first-generation EN 1992-1-1
 
 Source: European Commission Joint Research Centre,

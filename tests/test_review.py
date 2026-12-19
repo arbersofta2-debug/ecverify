@@ -107,3 +107,60 @@ def test_shear_governs(tmp_path):
     sample = row(0)
     sample[-1] = -1000
     assert run(tmp_path, [row(10)], [sample]) == 1
+
+
+def test_json_and_html_share_results(tmp_path, capsys):
+    import json
+
+    from ecverify import __version__
+
+    assert run(tmp_path, [row(-189)], [row(-243)]) == 1
+    capsys.readouterr()
+    args = ["review", str(tmp_path / "a.csv"), str(tmp_path / "b.csv"), "--format", "json"]
+    assert main(args) == 1
+    data = json.loads(capsys.readouterr().out)
+    assert data["version"] == __version__
+    assert data["counts"] == {"NEW": 1, "OPEN": 0, "RESOLVED": 0, "WITHIN": 0}
+    member = data["members"][0]
+    assert member["status"] == "NEW"
+    assert member["a"]["my_knm"] == -189
+    assert member["b"]["utilization"] == pytest.approx(243 / 223.082)
+    assert member["b"]["x_m"] == 3
+    html = (tmp_path / "review.html").read_text(encoding="utf8")
+    assert __version__ in html and "NEW" in html and "24.21" in html
+
+
+def test_zero_resistance_serializes_as_null(tmp_path, capsys):
+    import json
+
+    b = row(0)
+    b[-1] = 1000
+    assert run(tmp_path, [row(0)], [b]) == 1
+    capsys.readouterr()
+    assert (
+        main(["review", str(tmp_path / "a.csv"), str(tmp_path / "b.csv"), "--format", "json"]) == 1
+    )
+    out = capsys.readouterr().out
+    assert "Infinity" not in out
+    assert json.loads(out)["members"][0]["b"]["utilization"] is None
+
+
+@pytest.mark.parametrize(
+    "index,value",
+    [(2, "3.00000000000000000001"), (12, "1e-999"), (13, "1_000"), (8, "0_0"), (0, "B02\nNEW")],
+)
+def test_reject_lossy_or_ambiguous_inputs(tmp_path, index, value):
+    a, b = row(20), row(30)
+    b[index] = value
+    if index == 0:
+        a[index] = value
+    assert run(tmp_path, [a], [b]) == 2
+
+
+def test_version(capsys):
+    from ecverify import __version__
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == "ecverify " + __version__
