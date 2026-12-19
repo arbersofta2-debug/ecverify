@@ -104,3 +104,44 @@ def test_cli_batch_and_schema(
     assert batch_payload["all_passed"] is True
     assert len(batch_payload["results"]) == 6
     assert "<svg " in html_out.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("subcmd", ["review", "coverage", "import-rfem"])
+def test_cli_revision_commands_help(
+    capsys: pytest.CaptureFixture[str], subcmd: str
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main([subcmd, "--help"])
+    assert exc.value.code == 0
+    help_text = capsys.readouterr().out
+    assert "Exit codes:" in help_text
+
+
+def test_cli_clean_error_on_unknown_steel_section(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code = main(["steel-beam", "--section", "IPE 999", "--m-ed", "100"])
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "Invalid steel-beam input:" in err
+
+
+def test_rfem_synthetic_demo_script_end_to_end(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import importlib.util
+
+    demo_path = REPO_ROOT / "examples" / "rfem_import_demo.py"
+    spec = importlib.util.spec_from_file_location("rfem_import_demo", demo_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    demo_dir = tmp_path / "rfem-demo"
+    module.run_demo(demo_dir)
+    out = capsys.readouterr().out
+    assert "RFEM IMPORT PROMOTED" in out
+    assert "COVERAGE COMPLETE" in out
+    assert "B01 / HEA 280 S355 WITHIN" in out
+    assert "B02 / IPE 300 S355 NEW" in out
+    assert (demo_dir / "imported" / "review.html").exists()

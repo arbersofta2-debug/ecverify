@@ -7,25 +7,40 @@ Run selected Eurocode checks in Python, trace the inputs and calculations, and e
 [![MIT license](docs/assets/badge-mit.png)](LICENSE)
 [![Live playground](docs/assets/badge-playground.png)](https://arbersofta2-debug.github.io/ecverify/)
 
-## Compare steel revisions in 0.7.0
+## Check coverage and compare steel revisions in 0.8.0
 
-Which member crossed its checked limit, and which load case now governs?
-Run this two-case example from a checkout with Python 3.10 or newer.
+Before comparing two structural analysis revisions, verify that neither export omitted a declared member, load combination, or station—including omissions shared by both files—and then compare signed forces side by side:
 
 ```sh
 python -m pip install .
+ecverify coverage examples/review-A.csv examples/review-B.csv --scope examples/review-scope.json
 ecverify review examples/review-A.csv examples/review-B.csv --html review.html --format json
+```
+
+To import single-member, single-static-case Dlubal RFEM 6 member internal-force TSV tables through an explicit manifest (with signed preview verification, summary-row exclusion, SHA-256 row traceability, and pre-promotion coverage checks), run:
+
+```sh
+python examples/rfem_import_demo.py build/rfem-demo
+# or on your own manifest:
+ecverify import-rfem --manifest mapping.json --out imported
 ```
 
 | Member | Baseline A | Revision B | Change |
 | --- | --- | --- | --- |
 | B02 | ULS-1 · 84.7222% | ULS-2 · 108.9286% | NEW · +24.21 percentage points |
 
-**Exit 1 is intentional.** Open `review.html` to compare signed forces side by side.
-Exit 0 means all supplied B rows are within the selected limits. Exit 2 means
-the review could not be completed. A missing row in both files can still go undetected.
+### Revision CLI commands and exit codes
 
-See the [CSV contract and eight-beam DXF example](integrations/review/README.md)
+| Command | Purpose | Exit `0` | Exit `1` | Exit `2` |
+| --- | --- | --- | --- | --- |
+| `ecverify import-rfem` | Convert RFEM 6 TSV tables via manifest, check preview & scope coverage, write normalized CSVs + audit files | Tables imported, coverage complete, outputs promoted | *Not used* | Invalid input/layout, preview mismatch, or incomplete coverage |
+| `ecverify coverage` | Check baseline `A.csv` and revised `B.csv` against an independent `scope.json` (no structural verdict) | Every declared member, case, and station present without extras or duplicates | *Not used* | Missing, unexpected, or duplicate rows, or invalid CSV/scope |
+| `ecverify review` | Compare paired EN 1993-1-1:2005 `major-y` bending & shear checks across `A.csv` and `B.csv` | All supplied `B` rows are within checked limits (`WITHIN` / `RESOLVED`) | At least one member exceeds checked limits in `B` (`NEW` / `OPEN`) | Invalid CSV, unmatched keys, section change, or output error |
+
+**Exit 1 on `review` is intentional.** Open `review.html` to compare signed forces side by side.
+`ecverify coverage` checks only whether declared rows exist; verify `scope.json` against your analysis plan.
+
+See the [RFEM 6 TSV import guide](docs/RFEM.md), the [CSV contract and eight-beam DXF example](integrations/review/README.md),
 and the [RFEM verification scope](docs/VALIDATION.md#mapped-steel-revision-pilot).
 
 ## Quick start
@@ -98,7 +113,7 @@ Useful when you want a small Python/CLI check you can run in CI and hand to a re
 | EN 1998-1 | Horizontal elastic and design response spectra |
 
 - The built-in `EN`, `UK`, `DE`, `FR`, and `IT` presets supply selected factors only. They are not complete National Annex implementations. Check the relevant edition, assumptions, and factors for your project.
-- ecverify checks inputs you supply. It does not analyze an entire structure or import native Excel, ETABS, or Robot files. CSV inputs must first be mapped to the [documented column format](USE_CASES.md).
+- ecverify checks inputs you supply. `ecverify import-rfem` imports one verified single-member, single-static-case Dlubal RFEM 6 member internal-force TSV clipboard layout via an explicit manifest ([guide](docs/RFEM.md)). It does not analyze an entire structure or read binary `.rf6`, native Excel, ETABS, or Robot files directly. Other CSV inputs must first be mapped to the [documented column format](USE_CASES.md).
 - The [browser playground](https://arbersofta2-debug.github.io/ecverify/) runs separate, simplified JavaScript examples. It does not run the Python engine or establish that a member is safe. See also the [generated Pages sample report](https://arbersofta2-debug.github.io/ecverify/report.html).
 - Use the calculated results as an aid, not a substitute for an independent review by a qualified engineer.
 

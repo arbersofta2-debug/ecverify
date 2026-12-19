@@ -38,8 +38,13 @@ takes the highest utilization independently. NEW crosses above the limit, OPEN s
 above it, RESOLVED returns within it and WITHIN stays within it.
 
 Verify source units, signs, local axes and station coverage independently.
-Matching files can both omit critical rows. Stability, load combinations and
-full member safety remain outside scope. No direct CAD or solver import is included.
+Matching files can both omit critical rows unless checked against an independent
+scope declaration with `ecverify coverage A.csv B.csv --scope scope.json` before
+running `ecverify review`. For manifest-driven import of single-member,
+single-static-case Dlubal RFEM 6 member internal-force TSV tables, see
+[`docs/RFEM.md`](../../docs/RFEM.md). Stability, load combinations and full
+member safety remain outside scope. No direct binary CAD or `.rf6` archive reader
+is included.
 
 The synthetic example uses closed-form forces for eight independent six-metre
 beams. B02 uses 42 kN/m in case 1 and 36 then 54 kN/m in case 2. Other loads
