@@ -7,7 +7,7 @@ them for a real project.
 
 ## Check one concrete beam
 
-With ecverify 0.6.0 and Python 3.10 or newer:
+With ecverify 0.8.0 and Python 3.10 or newer:
 
 ```sh
 ecverify rc-beam --m-ed 180 --b 300 --d 450 --as-prov 1256.6 --concrete C30/37 --rebar B500B --na UK --format json
@@ -51,6 +51,23 @@ In CSV, an RC beam row checks flexure only. A fixed steel beam row with a
 positive bending moment and a supplied unbraced length reports the
 lateral-torsional buckling check; it does not independently certify shear.
 Supply the demands, effective lengths, section and units explicitly.
+
+## Import RFEM 6 member tables, check scope coverage, and review steel revisions
+
+Before comparing two steel revision exports, validate both CSV schedules against an independent JSON scope file so missing members, load cases, or stations (including omissions shared by both revisions) are caught explicitly:
+
+```sh
+ecverify coverage examples/review-A.csv examples/review-B.csv --scope examples/review-scope.json
+ecverify review examples/review-A.csv examples/review-B.csv --html review.html --format json
+```
+
+If exporting single-member, single-static-case Dlubal RFEM 6 `Results by Member -> Internal Forces` tab-separated tables, use `ecverify import-rfem` with an explicit manifest (`docs/RFEM.md`), or run the self-contained two-beam synthetic demo:
+
+```sh
+python examples/rfem_import_demo.py build/rfem-demo
+```
+
+`ecverify coverage` confirms only that declared rows are present (`0` complete, `2` incomplete/invalid) and never certifies structural safety. `ecverify review` checks only selected EN 1993-1-1:2005 `major-y` cross-section bending and shear resistances under the `EN` preset (`0` within checked limits, `1` exceedance in revision B, `2` invalid input).
 
 ## Evidence and limits
 

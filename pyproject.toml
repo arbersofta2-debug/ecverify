@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ecverify"
-version = "0.7.0"
+version = "0.8.0"
 description = "Zero-dependency, National-Annex-aware Eurocode structural verification and calculation trace engine for Python."
 readme = "docs/PYPI.md"
 license = "MIT"
@@ -67,12 +67,13 @@ packages = ["src/ecverify"]
 include = [
     "/src/ecverify", "/tests", "/examples/*.py", "/examples/sample_project.json",
     "/examples/sample_forces.csv", "/examples/review-A.csv", "/examples/review-B.csv",
+    "/examples/review-scope.json",
     "/integrations/review/*.py",
     "/integrations/review/requirements.txt", "/integrations/review/README.md",
-    "/docs/PYPI.md", "/docs/VALIDATION.md", "/README.md", "/CHANGELOG.md",
+    "/docs/PYPI.md", "/docs/VALIDATION.md", "/docs/RFEM.md", "/README.md", "/CHANGELOG.md",
     "/LICENSE", "/pyproject.toml",
 ]
-exclude = ["*.rf6*", "*.rs9*", "*.xlsx", "*.dxf", "*.html", "**/__pycache__"]
+exclude = ["*.rf6*", "*.rs9*", "*.tsv", "*.xlsx", "*.dxf", "*.html", "**/__pycache__"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

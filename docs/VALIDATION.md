@@ -20,12 +20,24 @@ positive sagging My was negated and Vz retained. In the mapped convention,
 My = −wx(6−x)/2 and Vz = w(3−x). The governing case switched at 3 m from
 ULS-1 (189 kNm) to ULS-2 (243 kNm). The ecverify resistance was 223.082 kNm.
 
-The [public example](../integrations/review/README.md) regenerates analytical
-inputs independently. Private models and copied tables are excluded. The pilot
-checks mapped forces for this model only. It does not validate a native importer,
-RSTAB, stability design or a complete structural design. AutoCAD 2026.1.1 Core
-Console reproduced the synthetic drawing geometry after an R2010 DXF round-trip.
-Plot appearance and production drawing placement were outside that comparison.
+The [public example](../integrations/review/README.md) and [RFEM table importer tests](../tests/test_rfem_table.py)
+regenerate analytical inputs independently. In version 0.8.0, `ecverify import-rfem`
+and `ecverify coverage` were also re-run locally against SHA-256-verified copies
+of the four recorded RFEM 6.14.0002.188 Demo clipboard tables (`A1.tsv`, `A2.tsv`,
+`B1.tsv`, `B2.tsv`), excluding 124 recognized extrema/envelope/separator rows and
+reproducing all 52 detail rows with zero deviation (`0.00000 kNm`, `0.00000 kN`)
+against $M_y = -wx(6-x)/2$ and $V_z = w(3-x)$, yielding `84.7222%` in Revision A
+(`ULS-1 @ 3 m`) and `108.9286%` in Revision B (`ULS-2 @ 3 m`) against
+$M_{Rd} = 223.082\text{ kNm}$.
+
+Private models and copied tables remain excluded from Git and published packages.
+The importer covers only the documented single-member, single-static-case RFEM 6
+clipboard TSV layout with explicit user-supplied manifests and signed preview checks
+([`docs/RFEM.md`](RFEM.md)). Live RFEM gRPC/WebService automation, multi-member
+combined tables, RSTAB, stability design, and complete structural design are not
+validated. AutoCAD 2026.1.1 Core Console reproduced the synthetic drawing geometry
+after an R2010 DXF round-trip. Plot appearance and production drawing placement were
+outside that comparison.
 
 ## Published worked examples: first-generation EN 1992-1-1
 

@@ -44,6 +44,13 @@ class Sample:
     check: CheckResult
 
 
+@dataclass(frozen=True)
+class ScheduleRow:
+    line: int
+    key: Key
+    sample: Sample
+
+
 def _decimal(value: str) -> Decimal:
     if not re.fullmatch(
         r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", value.strip()
@@ -57,11 +64,11 @@ def _number(value: str) -> float:
     number = float(exact)
     if not math.isfinite(number) or Decimal(str(number)) != exact:
         raise ValueError(f"precision loss converting {value!r}")
-    return number
+    return 0.0 if number == 0 else number
 
 
-def read_schedule(path: Path) -> dict[Key, Sample]:
-    rows: dict[Key, Sample] = {}
+def read_schedule_rows(path: Path, *, allow_empty: bool = False) -> list[ScheduleRow]:
+    rows: list[ScheduleRow] = []
     profiles: dict[str, tuple[str, str]] = {}
     with path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.reader(file, strict=True)
@@ -82,8 +89,6 @@ def read_schedule(path: Path) -> dict[Key, Sample]:
                 if any(not _decimal(s).is_zero() for s in fields[8:12]):
                     raise ValueError("N, Vy, T and Mz must be zero")
                 key = member, case, x
-                if key in rows:
-                    raise ValueError(f"duplicate {key}")
                 if profiles.setdefault(member, (section, grade)) != (section, grade):
                     raise ValueError("inconsistent member section or grade")
                 result = check_steel_beam_bending_shear(
@@ -93,11 +98,26 @@ def read_schedule(path: Path) -> dict[Key, Sample]:
                 exhausted = result.capacity == 0 and not result.passed
                 if not math.isfinite(result.utilization) and not exhausted:
                     raise ValueError("non-finite utilization")
-                rows[key] = Sample(section, grade, m, v, result)
+                rows.append(
+                    ScheduleRow(
+                        line=reader.line_num,
+                        key=key,
+                        sample=Sample(section, grade, m, v, result),
+                    )
+                )
             except (ValueError, KeyError, ArithmeticError, InvalidOperation) as error:
                 raise ValueError(f"{path}:{reader.line_num}: {error}") from error
-    if not rows:
+    if not rows and not allow_empty:
         raise ValueError(f"{path}: no rows")
+    return rows
+
+
+def read_schedule(path: Path) -> dict[Key, Sample]:
+    rows: dict[Key, Sample] = {}
+    for item in read_schedule_rows(path, allow_empty=False):
+        if item.key in rows:
+            raise ValueError(f"{path}:{item.line}: duplicate {item.key}")
+        rows[item.key] = item.sample
     return rows
 
 

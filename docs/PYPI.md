@@ -2,22 +2,19 @@
 
 ecverify runs selected Eurocode structural checks in Python and records calculation traces. It has no runtime dependencies and requires Python 3.10 or newer.
 
-## Steel revision review
+## Steel revision coverage, RFEM 6 table import, and review
 
-Compare two mapped steel force schedules to identify new, continuing and resolved
-exceedances. Download the [baseline CSV](https://raw.githubusercontent.com/arbersofta2-debug/ecverify/v0.7.0/examples/review-A.csv)
-and [revision CSV](https://raw.githubusercontent.com/arbersofta2-debug/ecverify/v0.7.0/examples/review-B.csv)
-into the same folder.
+Verify completeness against an independent scope declaration first (so omissions shared by both exports cannot pass silently), then compare paired EN 1993-1-1:2005 major-axis schedules to identify new, continuing, and resolved exceedances. Download the [baseline CSV](https://raw.githubusercontent.com/arbersofta2-debug/ecverify/v0.8.0/examples/review-A.csv), [revision CSV](https://raw.githubusercontent.com/arbersofta2-debug/ecverify/v0.8.0/examples/review-B.csv), and [scope JSON](https://raw.githubusercontent.com/arbersofta2-debug/ecverify/v0.8.0/examples/review-scope.json) into the same folder.
 
 ```sh
 python -m pip install ecverify
+ecverify coverage review-A.csv review-B.csv --scope review-scope.json
 ecverify review review-A.csv review-B.csv --html review.html --format json
 ```
 
-The example exits 1 because B02 moves from 84.7222% to 108.9286%.
-Exit 0 means no current exceedance among supplied rows. Exit 2 means an invalid
-review. Read the [input format and limitations](https://github.com/arbersofta2-debug/ecverify/tree/v0.7.0/integrations/review)
-before mapping your own results.
+`coverage` exits `0` when all declared members, load cases, and stations exist without unexpected or duplicate rows (and `2` on gaps or invalid input; it issues no structural capacity verdict). `review` exits `1` on the example because `B02` moves from `84.7222%` to `108.9286%` (`0` means no exceedance among supplied rows; `2` means an invalid review).
+
+For single-member, single-static-case Dlubal RFEM 6 `Results by Member -> Internal Forces` TSV tables, `ecverify import-rfem --manifest mapping.json --out imported` validates units, local axes, signed row previews, summary-row exclusion, and scope coverage before promoting normalized CSVs and a SHA-256 audit trail. Read the [RFEM import guide](https://github.com/arbersofta2-debug/ecverify/blob/v0.8.0/docs/RFEM.md) and [CSV contract and limitations](https://github.com/arbersofta2-debug/ecverify/tree/v0.8.0/integrations/review) before mapping your own results.
 
 ## Reinforced concrete example
 

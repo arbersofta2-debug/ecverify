@@ -1,5 +1,7 @@
 """ecverify: Zero-dependency, National-Annex-aware Eurocode verification engine."""
 
+__version__ = "0.8.0"
+
 from ecverify.annex import compare_national_annexes
 from ecverify.batch import get_batch_json_schema, run_batch_spec
 from ecverify.core import (
@@ -13,6 +15,19 @@ from ecverify.core import (
     CheckResult,
     NationalAnnex,
     get_national_annex,
+)
+from ecverify.coverage import (
+    DuplicateKey,
+    PairCoverageReport,
+    ScopeCase,
+    ScopeMember,
+    ScopeSpec,
+    SideCoverage,
+    UnexpectedKey,
+    check_pair_coverage,
+    check_schedule_coverage,
+    load_scope,
+    parse_scope_data,
 )
 from ecverify.csv_runner import check_anastruct_system, run_csv_member_schedule, write_csv_results
 from ecverify.en1990 import Action, generate_sls_combinations, generate_uls_combinations
@@ -49,6 +64,21 @@ from ecverify.gen2 import (
     compare_ec2_shear_generations,
 )
 from ecverify.report import ReportBuilder
+from ecverify.rfem_table import (
+    ParsedDetailRow,
+    ParsedRfemTable,
+    RfemAxes,
+    RfemImportResult,
+    RfemManifest,
+    RfemMemberSpec,
+    RfemPreviewSpec,
+    RfemSignConvention,
+    RfemTableSpec,
+    RfemUnits,
+    import_rfem_manifest,
+    load_rfem_manifest,
+    parse_rfem_member_table,
+)
 from ecverify.sls import (
     check_rc_crack_width,
     check_rc_span_to_depth,
@@ -63,6 +93,7 @@ __all__ = [
     "CheckResult",
     "Concrete",
     "DE_NA",
+    "DuplicateKey",
     "EN_RECOMMENDED",
     "FR_NA",
     "GenerationComparison",
@@ -70,16 +101,33 @@ __all__ = [
     "IT_NA",
     "NATIONAL_ANNEXES",
     "NationalAnnex",
+    "PairCoverageReport",
+    "ParsedDetailRow",
+    "ParsedRfemTable",
     "RebarSteel",
     "ReportBuilder",
+    "RfemAxes",
+    "RfemImportResult",
+    "RfemManifest",
+    "RfemMemberSpec",
+    "RfemPreviewSpec",
+    "RfemSignConvention",
+    "RfemTableSpec",
+    "RfemUnits",
+    "ScopeCase",
+    "ScopeMember",
+    "ScopeSpec",
+    "SideCoverage",
     "SpectrumPoint",
     "SteelGrade",
     "SteelOptimizationResult",
     "TimberGrade",
     "UK_NA",
+    "UnexpectedKey",
     "check_anastruct_system",
     "check_bolted_shear_connection",
     "check_fillet_weld",
+    "check_pair_coverage",
     "check_rc_beam_flexure",
     "check_rc_beam_shear",
     "check_rc_beam_shear_ec2_2023",
@@ -87,6 +135,7 @@ __all__ = [
     "check_rc_crack_width",
     "check_rc_punching_shear",
     "check_rc_span_to_depth",
+    "check_schedule_coverage",
     "check_shallow_foundation_bearing",
     "check_steel_beam_bending_shear",
     "check_steel_beam_deflection",
@@ -106,12 +155,15 @@ __all__ = [
     "get_batch_json_schema",
     "get_national_annex",
     "get_section",
+    "import_rfem_manifest",
     "list_sections",
+    "load_rfem_manifest",
+    "load_scope",
     "make_rolled_isection",
     "optimize_steel_section",
+    "parse_rfem_member_table",
+    "parse_scope_data",
     "run_batch_spec",
     "run_csv_member_schedule",
     "write_csv_results",
 ]
-
-__version__ = "0.7.0"

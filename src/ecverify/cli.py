@@ -13,6 +13,7 @@ from pathlib import Path
 from ecverify import __version__
 from ecverify.batch import get_batch_json_schema, run_batch_spec
 from ecverify.core import CheckResult, get_national_annex
+from ecverify.coverage import coverage
 from ecverify.csv_runner import run_csv_member_schedule, write_csv_results
 from ecverify.en1992 import Concrete, RebarSteel, check_rc_beam_flexure, check_rc_beam_shear
 from ecverify.en1993 import (
@@ -25,6 +26,7 @@ from ecverify.en1998 import elastic_response_spectrum
 from ecverify.gen2 import compare_ec2_shear_generations
 from ecverify.mcp_server import serve_stdio
 from ecverify.review import review
+from ecverify.rfem_table import import_rfem
 
 
 def _emit_check(result: CheckResult, fmt: str) -> int:
@@ -39,6 +41,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ecverify",
         description="National-Annex-aware Eurocode structural verification CLI.",
+        epilog=(
+            "Steel revision workflow: "
+            "1) ecverify import-rfem  2) ecverify coverage  3) ecverify review. "
+            "Run 'ecverify <command> --help' for command-specific arguments and exit codes."
+        ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -133,13 +140,84 @@ def build_parser() -> argparse.ArgumentParser:
     rev = sub.add_parser(
         "review",
         help="Compare paired steel force CSVs",
-        description="Compare mapped EN major-y bending and shear schedules.",
-        epilog="Exit 0: within limits. Exit 1: exceedance in B. Exit 2: invalid review.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=(
+            "Compare mapped EN 1993-1-1:2005 major-y bending and shear schedules across "
+            "baseline (A) and revised (B) exports. Run 'ecverify coverage' first with an "
+            "independent scope file so shared omissions do not pass undetected."
+        ),
+        epilog=(
+            "Example:\n"
+            "  ecverify review examples/review-A.csv examples/review-B.csv --html review.html\n\n"
+            "Exit codes:\n"
+            "  0  All supplied B rows are within the checked cross-section limits\n"
+            "  1  At least one member exceeds the checked limits in B (NEW or OPEN)\n"
+            "  2  Invalid input, unmatched keys, section change, or output path error"
+        ),
     )
-    rev.add_argument("first", type=Path, help="Baseline CSV (A)")
-    rev.add_argument("second", type=Path, help="Revised CSV (B)")
-    rev.add_argument("--html", type=Path, help="Write a standalone comparison report")
+    rev.add_argument("first", type=Path, help="Baseline CSV schedule (A)")
+    rev.add_argument("second", type=Path, help="Revised CSV schedule (B)")
+    rev.add_argument("--html", type=Path, help="Write a standalone HTML comparison report")
     rev.add_argument("--format", choices=["text", "json"], default="text", help="Console output")
+
+    cov = sub.add_parser(
+        "coverage",
+        help="Validate paired steel force CSVs against an independent expected-results scope",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=(
+            "Check whether baseline (A) and revised (B) steel force schedules contain every "
+            "independently declared member, load combination, and station without unexpected "
+            "or duplicate rows. Coverage does not evaluate structural capacity."
+        ),
+        epilog=(
+            "Example:\n"
+            "  ecverify coverage examples/review-A.csv examples/review-B.csv "
+            "--scope examples/review-scope.json\n\n"
+            "Exit codes:\n"
+            "  0  Both schedules match the declared scope completely\n"
+            "  2  Missing, unexpected, or duplicate rows, or invalid input/scope file"
+        ),
+    )
+    cov.add_argument("first", type=Path, help="Baseline CSV schedule (A)")
+    cov.add_argument("second", type=Path, help="Revised CSV schedule (B)")
+    cov.add_argument(
+        "--scope",
+        type=Path,
+        required=True,
+        help="Independent expected-results scope JSON (e.g. examples/review-scope.json)",
+    )
+    cov.add_argument("--format", choices=["text", "json"], default="text", help="Console output")
+
+    rfem = sub.add_parser(
+        "import-rfem",
+        help="Import verified RFEM 6 member internal-force TSV tables via an explicit manifest",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=(
+            "Convert single-member, single-static-case RFEM 6 Results-by-Member Internal Forces "
+            "tab-separated tables into normalized ecverify CSV schedules with SHA-256 source "
+            "traceability, signed row preview verification, and pre-promotion coverage checks."
+        ),
+        epilog=(
+            "Example:\n"
+            "  ecverify import-rfem --manifest mapping.json --out imported\n\n"
+            "Exit codes:\n"
+            "  0  Tables imported, signed previews & scope coverage verified, CSVs promoted\n"
+            "  2  Invalid manifest/table, unit or sign preview mismatch, or incomplete coverage"
+        ),
+    )
+    rfem.add_argument(
+        "--manifest",
+        type=Path,
+        required=True,
+        help="Path to explicit RFEM mapping manifest JSON (e.g. mapping.json)",
+    )
+    rfem.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Target output directory for normalized CSV schedules and audit files",
+    )
+    rfem.add_argument("--format", choices=["text", "json"], default="text", help="Console output")
     return parser
 
 
@@ -153,6 +231,30 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Invalid review: {error}", file=sys.stderr)
             return 2
 
+    if args.command == "coverage":
+        try:
+            return coverage(
+                args.first, args.second, args.scope, as_json=args.format == "json"
+            )
+        except (OSError, ValueError, csv.Error, json.JSONDecodeError) as error:
+            print(f"Invalid coverage: {error}", file=sys.stderr)
+            return 2
+
+    if args.command == "import-rfem":
+        try:
+            return import_rfem(args.manifest, args.out, as_json=args.format == "json")
+        except (OSError, UnicodeDecodeError, ValueError, csv.Error, json.JSONDecodeError) as error:
+            print(f"Invalid RFEM import: {error}", file=sys.stderr)
+            return 2
+
+    try:
+        return _dispatch_check_command(args)
+    except (OSError, ValueError, KeyError, csv.Error, json.JSONDecodeError) as error:
+        print(f"Invalid {args.command} input: {error}", file=sys.stderr)
+        return 2
+
+
+def _dispatch_check_command(args: argparse.Namespace) -> int:
     if args.command == "rc-beam":
         res = check_rc_beam_flexure(
             m_ed_knm=args.m_ed,

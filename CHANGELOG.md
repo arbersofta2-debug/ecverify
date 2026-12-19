@@ -5,6 +5,16 @@ All notable changes to `ecverify` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-19
+
+- RFEM imports reject reused source files and ambiguous length metadata. Output receipts protect unrelated files and manually edited schedules, including failed-run diagnostics.
+
+### Added
+- **Independent Result Coverage Validation (`coverage.py`, `ecverify coverage`):** Validate baseline and revised steel force CSV schedules against an independent versioned JSON scope (`examples/review-scope.json`) without deriving expected keys from either input. Reports missing members, missing load cases, missing stations, unexpected rows (with reason and source line numbers), duplicate equivalent decimal stations (preserving all source lines), and omissions shared by both revisions (`--format text` and `--format json`), with no false structural verdict.
+- **Dlubal RFEM 6 Member Internal-Forces TSV Importer (`rfem_table.py`, `ecverify import-rfem`):** Import single-member, single-static-case RFEM 6 `Results by Member -> Internal Forces` tab-separated tables via explicit versioned manifests (`mapping.json`). Includes SI unit conversion (`m`/`cm`/`mm`, `kN`/`N`/`MN`, `kNm`/`Nm`/`Nmm`/`kNcm`/`MNm`), column-10 section/length and end-node cross-checks, mandatory non-zero signed preview verification, recognition and audited exclusion of extrema/envelope/separator rows, explicit rejection of blank force cells, duplicate stations, second-member boundaries, and non-zero `N`/`Vy`/`MT`/`Mz`, SHA-256 row-level traceability (`audit.json`, `mapping_audit.csv`), and pre-promotion scope coverage gating with isolated `<out>/failed/` diagnostics.
+- Added [`docs/RFEM.md`](docs/RFEM.md), [`examples/review-scope.json`](examples/review-scope.json), and the two-member synthetic end-to-end demo [`examples/rfem_import_demo.py`](examples/rfem_import_demo.py).
+- Improved CLI `--help` examples, exit-code documentation, and structured input-validation error diagnostics across `ecverify` subcommands. Runtime dependencies remain empty.
+
 ## [0.7.0] - 2026-12-19
 
 - Compare mapped major-axis steel force schedules with `ecverify review`.

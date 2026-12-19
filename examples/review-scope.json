@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "members": [
+    {
+      "member_id": "B02",
+      "cases": [
+        {"combination": "ULS-1", "stations_m": ["3"]},
+        {"combination": "ULS-2", "stations_m": ["3"]}
+      ]
+    }
+  ]
+}
