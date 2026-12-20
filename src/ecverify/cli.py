@@ -26,6 +26,7 @@ from ecverify.en1998 import elastic_response_spectrum
 from ecverify.gen2 import compare_ec2_shear_generations
 from ecverify.mcp_server import serve_stdio
 from ecverify.review import review
+from ecverify.revision_diff import run_diff
 from ecverify.rfem_table import import_rfem
 
 
@@ -40,10 +41,11 @@ def _emit_check(result: CheckResult, fmt: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ecverify",
-        description="National-Annex-aware Eurocode structural verification CLI.",
+        description="Compare Dlubal RFEM 6 steel exports offline and run selected Eurocode checks.",
         epilog=(
-            "Steel revision workflow: "
-            "1) ecverify import-rfem  2) ecverify coverage  3) ecverify review. "
+            "Start with two steel CSV schedules or use import-rfem for supported TSV tables. "
+            "Use diff to locate changes, coverage to check expected rows and review for "
+            "paired bending and shear checks. "
             "Run 'ecverify <command> --help' for command-specific arguments and exit codes."
         ),
     )
@@ -137,6 +139,33 @@ def build_parser() -> argparse.ArgumentParser:
     g2.add_argument("--concrete", default="C30/37")
     g2.add_argument("--d-lower", type=float, default=16.0, help="Max aggregate size D_lower [mm]")
 
+    diff = sub.add_parser(
+        "diff",
+        help="List steel schedule changes without resistance checks",
+        description="Find changed members, sections, grades, cases and stations in two CSVs.",
+        epilog="Exit codes: 0 no changes, 1 differences, 2 incomplete or invalid input.",
+    )
+    diff.add_argument("first", type=Path, help="Baseline steel schedule CSV (A)")
+    diff.add_argument("second", type=Path, help="Revised steel schedule CSV (B)")
+    diff.add_argument(
+        "--scope-a",
+        type=Path,
+        help="Expected A members, cases and stations in JSON. Supply both scopes.",
+    )
+    diff.add_argument(
+        "--scope-b",
+        type=Path,
+        help="Expected B members, cases and stations in JSON. Supply both scopes.",
+    )
+    diff.add_argument("--map", dest="mapping", type=Path, help="Explicit one-to-one ID changes")
+    diff.add_argument(
+        "--forces", action="store_true", help="Compare signed My and Vz at matching keys"
+    )
+    diff.add_argument(
+        "--rfem", action="store_true", help="Verify import receipts and trace source members"
+    )
+    diff.add_argument("--format", choices=["text", "json"], default="text")
+
     rev = sub.add_parser(
         "review",
         help="Compare paired steel force CSVs",
@@ -224,6 +253,22 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "diff":
+        try:
+            return run_diff(
+                args.first,
+                args.second,
+                args.scope_a,
+                args.scope_b,
+                args.mapping,
+                forces=args.forces,
+                rfem=args.rfem,
+                as_json=args.format == "json",
+            )
+        except (OSError, ValueError, csv.Error, ArithmeticError) as error:
+            print(f"Invalid diff: {error}", file=sys.stderr)
+            return 2
+
     if args.command == "review":
         try:
             return review(args.first, args.second, args.html, as_json=args.format == "json")
@@ -233,9 +278,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "coverage":
         try:
-            return coverage(
-                args.first, args.second, args.scope, as_json=args.format == "json"
-            )
+            return coverage(args.first, args.second, args.scope, as_json=args.format == "json")
         except (OSError, ValueError, csv.Error, json.JSONDecodeError) as error:
             print(f"Invalid coverage: {error}", file=sys.stderr)
             return 2

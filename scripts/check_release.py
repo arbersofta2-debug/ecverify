@@ -48,6 +48,9 @@ def main():
     require(set(dist.iterdir()) == {wheel, source}, "Expected exactly one matching wheel and sdist")
     with zipfile.ZipFile(wheel) as whl, tarfile.open(source) as tar:
         require(whl.testzip() is None, "Invalid wheel")
+        metadata = whl.read(f"ecverify-{version}.dist-info/METADATA").decode("utf8")
+        for phrase in ("Dlubal RFEM 6", "What pip installs", "diff-A.csv", "diff-B.csv"):
+            require(phrase in metadata, f"Missing package description text {phrase}")
         require("ecverify/py.typed" in whl.namelist(), "Missing typing marker")
         require(f"ecverify-{version}/docs/PYPI.md" in tar.getnames(), "Missing package README")
         require(f"ecverify-{version}/docs/RFEM.md" in tar.getnames(), "Missing RFEM guide")
@@ -55,9 +58,14 @@ def main():
             f"ecverify-{version}/examples/review-scope.json" in tar.getnames(),
             "Missing coverage scope example",
         )
+        for example in (
+            "diff-A.csv", "diff-B.csv", "diff-scope-A.json", "diff-scope-B.json", "diff-map.json"
+        ):
+            require(f"ecverify-{version}/examples/{example}" in tar.getnames(), "Missing example")
         for name in whl.namelist() + tar.getnames():
             require(
                 not name.lower().endswith((".rf6", ".rf6bak", ".rs9", ".dxf", ".tsv", ".xlsx"))
+                and Path(name).name.lower() != "updates.md"
                 and "/raw/" not in name
                 and "/mapped/" not in name,
                 f"Private input: {name}",
@@ -89,6 +97,10 @@ def main():
         (root / "scope.json").write_bytes(
             (ROOT / "examples" / "review-scope.json").read_bytes()
         )
+        examples = ROOT / "examples"
+        diff = json.loads(run(cli, "diff", examples / "diff-A.csv", examples / "diff-B.csv",
+                              "--format", "json", code=1))
+        require(len(diff["findings"]) == 4 and diff["affected_members"] == 3, "Diff mismatch")
         cov_ok = json.loads(
             run(cli, "coverage", "A.csv", "B.csv", "--scope", "scope.json", "--format", "json")
         )
@@ -198,6 +210,9 @@ def main():
             )
         )
         require(imp["promoted"] is True and imp["total_detail_rows"] == 8, "RFEM import mismatch")
+        traced = json.loads(run(cli, "diff", "imported/A.csv", "imported/B.csv",
+                                "--rfem", "--forces", "--format", "json", code=1))
+        require(traced["counts"]["forces_changed"] > 0, "RFEM difference missing")
         run(cli, "review", "imported/A.csv", "imported/B.csv", code=1)
         # A duplicated source must fail even when previews on B remain valid.
         tables = rfem_manifest["tables"]

@@ -1,6 +1,6 @@
 # From RFEM results to a drawing review
 
-Roadmap status updated at [0.8.0](../README.md) ([changelog](../CHANGELOG.md)). Milestone **0.8 (PR 1 and PR 2)** is implemented and verified; versions **0.9 and later** remain proposed increments pending user pilot feedback.
+Version 0.9.0 implements inventory comparison. The [RFEM workflow study](RFEM_WORKFLOWS.md) sets out the next experiment. Further milestones are proposals.
 
 ## What the engineer gets
 
@@ -53,11 +53,13 @@ Reproduced on 0.7.0 using temporary copies of the two [example schedules](../exa
 
 ## 0.9 — Explain revisions that cannot be paired
 
-- Add `src/ecverify/revision_diff.py` and `tests/test_revision_diff.py`. Extend `src/ecverify/cli.py` and `integrations/review/README.md` with an opt-in inventory comparison. Accept two revision schedules with stable ID, section and grade plus the coverage results.
-- Distinguish added, removed, section changed, grade changed, case changed and station changed. Show before and after values. Accept renumbering only through an explicit one-to-one map. Unresolved splits or merges need review. Keep inventory findings separate from NEW, OPEN, RESOLVED and WITHIN. In 0.7 a changed section stops comparison. Retain that safeguard for numerical checks.
-- Show all inventory findings even if numerical review is blocked. Give each finding a source reference and a corrective action. Never mark a removed member resolved. Run `python -m pytest -q tests/test_revision_diff.py tests/test_review.py` with a resize, renumber, deletion, case removal and ambiguous mapping. Revert the inventory command independently if necessary.
+Implemented [inventory comparison](../integrations/review/README.md#inventory-comparison) with optional RFEM trace and force comparison. The reviewer timing pilot remains open.
 
-## 0.10 — Compare the current schedule with AutoCAD
+## 0.10 — Reduce RFEM export and mapping work
+
+Follow the [RFEM pilot and acceptance tests](RFEM_WORKFLOWS.md). Test the existing two-manifest workflow on a fresh RFEM resize and measure preparation time before expanding automation.
+
+## Deferred — Compare the current schedule with AutoCAD
 
 - Add `src/ecverify/drawing_audit.py`, `tests/test_drawing_audit.py`, `examples/drawing-marks.csv` and `docs/AUTOCAD.md`. Wire `ecverify audit-marks schedule-B.csv drawing-marks.csv` into `src/ecverify/cli.py`. This works independently of force calculations.
 - Use AutoCAD DATAEXTRACTION on a defined block selection. Export individual instances with identical rows uncombined. Map columns to drawing ID, revision, view or level, instance mark, section, optional grade and a locator such as coordinates or a block handle. Record drawing units and extraction scope. Reject grouped counts, ambiguous scopes and mismatched revisions. Match within an explicit scope that expects one occurrence per ID. Preserve leading zeros.
@@ -72,7 +74,7 @@ Reproduced on 0.7.0 using temporary copies of the two [example schedules](../exa
 
 ## Handoff to the next AI
 
-Start with **0.9 (`revision_diff.py`)** when approved. Read [the CSV contract](../integrations/review/README.md), [RFEM import guide](RFEM.md), [validation scope](VALIDATION.md) and [comparison implementation](../src/ecverify/review.py). Keep runtime dependencies unchanged. Use synthetic data only. Escape source text in HTML, avoid absolute paths in shared reports and never upload project files.
+Start with **RFEM batch export and mapping** when approved. Read [the CSV contract](../integrations/review/README.md), [RFEM import guide](RFEM.md), [validation scope](VALIDATION.md) and [comparison implementation](../src/ecverify/review.py). Keep runtime dependencies unchanged. Use synthetic data only. Escape source text in HTML, avoid absolute paths in shared reports and never upload project files.
 
 For each PR run the targeted tests above and the following from a development checkout.
 

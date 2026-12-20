@@ -58,3 +58,24 @@ python integrations/review/test_review.py --pair mapped/A.csv mapped/B.csv --dxf
 
 The fixture check permits 0.000501 kN or kNm and compares drawing entities to
 six decimals. It cannot assess visual appearance, plotting or source provenance.
+
+## Inventory comparison
+
+Run from the repository root after installing 0.9.0.
+
+```sh
+ecverify diff examples/diff-A.csv examples/diff-B.csv
+ecverify diff examples/diff-A.csv examples/diff-B.csv --scope-a examples/diff-scope-A.json --scope-b examples/diff-scope-B.json --map examples/diff-map.json --format json
+```
+
+Both commands return 1. The first finds B01 only in A, B03 only in B, B02 resized and B02 missing ULS-2 in B. An absent mark may be an export omission. The second uses independent declarations in their original IDs and a confirmed B01 to B03 rename. Its JSON includes this subset.
+
+```json
+{"coverage":"complete","affected_members":2,"counts":{"case_only_a":1,"renumbered":1,"section_changed":1}}
+```
+
+Use a version 1 map with a nonempty `pairs` list. Each entry maps a unique A-only `from` mark to a unique B-only `to` mark. Splits, merges and collisions are rejected. The map only affects observed findings. Compare `planned` with `findings` to distinguish declared changes from missing data. Each observed item gives CSV lines and a suggested check. One-sided members and cases are grouped. Without both scopes a shared omission can be invisible.
+
+The same 14-column input rules apply. Section and grade are compared as labels without calculating resistance. Signed [My in kNm, Vz in kN] pairs are compared only with `--forces`, at identical mapped keys without interpolation or tolerance. Confirm equivalent loading, units, origin and axes first. Use [RFEM trace mode](../../docs/RFEM.md#trace-revision-changes) with intact import outputs.
+
+Exit 0 means no observed differences in the selected fields. Exit 1 means observed changes. Exit 2 takes priority for invalid data, incomplete scope coverage or blocked force comparisons. Parseable coverage gaps still produce findings. Numerical review remains a separate strict command.

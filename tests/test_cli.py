@@ -106,7 +106,7 @@ def test_cli_batch_and_schema(
     assert "<svg " in html_out.read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("subcmd", ["review", "coverage", "import-rfem"])
+@pytest.mark.parametrize("subcmd", ["review", "coverage", "import-rfem", "diff"])
 def test_cli_revision_commands_help(
     capsys: pytest.CaptureFixture[str], subcmd: str
 ) -> None:

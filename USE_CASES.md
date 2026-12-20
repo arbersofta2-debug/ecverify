@@ -5,9 +5,15 @@ complete structural designs. Verify the project inputs, applicable standard and
 National Annex, and have the results independently reviewed before relying on
 them for a real project.
 
+## Locate a revised steel beam
+
+From the source folder run `python -m pip install .` and then `ecverify diff examples/diff-A.csv examples/diff-B.csv`. Look for B02 on lines 2 and 3 of A. Its section changes to IPE 330 in B and ULS-2 disappears. Verify the case selection before treating the change as intentional.
+
+For RFEM 6, [import each revision](docs/RFEM.md#compare-a-resize-or-changed-rfem-number) to preserve its own member numbers. Add `--rfem --forces --format json` to the comparison to trace a changed force pair back to the saved table. The command runs locally without an RFEM connection.
+
 ## Check one concrete beam
 
-With ecverify 0.8.0 and Python 3.10 or newer:
+With ecverify 0.9.0 and Python 3.10 or newer:
 
 ```sh
 ecverify rc-beam --m-ed 180 --b 300 --d 450 --as-prov 1256.6 --concrete C30/37 --rebar B500B --na UK --format json

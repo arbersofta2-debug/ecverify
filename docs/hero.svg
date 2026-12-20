@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300" role="img" aria-label="ecverify Eurocode Verification Engine">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300" role="img" aria-label="ecverify offline RFEM 6 revision review and Eurocode checks">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#0f172a"/>
@@ -9,8 +9,8 @@
   <!-- Left column: Title & CLI/MCP badges -->
   <text x="38" y="58" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="30" font-weight="800" fill="#f8fafc">ecverify</text>
   <rect x="172" y="37" width="64" height="24" rx="12" fill="#1d4ed8"/>
-  <text x="204" y="53" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#eff6ff">v0.6.0</text>
-  <text x="38" y="88" font-family="system-ui,sans-serif" font-size="14" fill="#cbd5e1">Deterministic Eurocode Verification Engine for Python &amp; AI Coding Agents</text>
+  <text x="204" y="53" font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#eff6ff">v0.9.0</text>
+  <text x="38" y="88" font-family="system-ui,sans-serif" font-size="14" fill="#cbd5e1">Compare RFEM 6 steel exports and run Eurocode checks offline</text>
   <text x="38" y="112" font-family="system-ui,sans-serif" font-size="12.5" fill="#94a3b8">EN 1990 · EN 1992-1-1 · EN 1993-1-1 · EN 1993-1-8 · EN 1995-1-1 · EN 1997-1 · EN 1998-1</text>
 
   <!-- Terminal box -->
@@ -20,7 +20,7 @@
   <circle cx="84" cy="150" r="4.5" fill="#22c55e"/>
   <text x="54" y="178" font-family="ui-monospace,Consolas,monospace" font-size="12.5" fill="#38bdf8">$ pip install ecverify</text>
   <text x="54" y="202" font-family="ui-monospace,Consolas,monospace" font-size="12.5" fill="#a7f3d0">$ ecverify batch project.json --html report.html</text>
-  <text x="54" y="226" font-family="ui-monospace,Consolas,monospace" font-size="12.5" fill="#fde68a">$ ecverify mcp   # OpenAI Codex / Claude MCP server</text>
+  <text x="54" y="226" font-family="ui-monospace,Consolas,monospace" font-size="12.5" fill="#fde68a">$ ecverify diff A.csv B.csv --rfem --forces</text>
   <text x="54" y="250" font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#4ade80">✔ 7 Eurocode parts · 5 National Annexes · 0 dependencies</text>
 
   <!-- Right card: Live Calc Sheet + N-M Curve preview -->

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 
 from ecverify import __version__
-from ecverify.review import Key, ScheduleRow, _decimal, _number, read_schedule_rows
+from ecverify.review import ForceRow, Key, ScheduleRow, _decimal, _number, read_schedule_rows
 
 SUPPORTED_SCOPE_VERSION = 1
 COVERAGE_NOTE = (
@@ -399,7 +399,7 @@ def _format_lines(line_numbers: Sequence[int]) -> str:
 
 
 def evaluate_rows_coverage(
-    rows: Sequence[ScheduleRow],
+    rows: Sequence[ScheduleRow | ForceRow],
     scope: ScopeSpec,
     *,
     side: str = "A",
