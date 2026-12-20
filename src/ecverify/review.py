@@ -67,8 +67,18 @@ def _number(value: str) -> float:
     return 0.0 if number == 0 else number
 
 
-def read_schedule_rows(path: Path, *, allow_empty: bool = False) -> list[ScheduleRow]:
-    rows: list[ScheduleRow] = []
+@dataclass(frozen=True)
+class ForceRow:
+    line: int
+    key: Key
+    section: str
+    grade: str
+    moment: float
+    shear: float
+
+
+def read_force_rows(path: Path, *, allow_empty: bool = False) -> list[ForceRow]:
+    rows: list[ForceRow] = []
     profiles: dict[str, tuple[str, str]] = {}
     with path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.reader(file, strict=True)
@@ -91,24 +101,31 @@ def read_schedule_rows(path: Path, *, allow_empty: bool = False) -> list[Schedul
                 key = member, case, x
                 if profiles.setdefault(member, (section, grade)) != (section, grade):
                     raise ValueError("inconsistent member section or grade")
-                result = check_steel_beam_bending_shear(
-                    get_section(section), SteelGrade.from_name(grade), abs(m), abs(v)
-                )
-                # The engine returns +inf when high shear exhausts bending resistance.
-                exhausted = result.capacity == 0 and not result.passed
-                if not math.isfinite(result.utilization) and not exhausted:
-                    raise ValueError("non-finite utilization")
-                rows.append(
-                    ScheduleRow(
-                        line=reader.line_num,
-                        key=key,
-                        sample=Sample(section, grade, m, v, result),
-                    )
-                )
+                rows.append(ForceRow(reader.line_num, key, section, grade, m, v))
             except (ValueError, KeyError, ArithmeticError, InvalidOperation) as error:
                 raise ValueError(f"{path}:{reader.line_num}: {error}") from error
     if not rows and not allow_empty:
         raise ValueError(f"{path}: no rows")
+    return rows
+
+
+def read_schedule_rows(path: Path, *, allow_empty: bool = False) -> list[ScheduleRow]:
+    rows = []
+    for row in read_force_rows(path, allow_empty=allow_empty):
+        try:
+            result = check_steel_beam_bending_shear(
+                get_section(row.section),
+                SteelGrade.from_name(row.grade),
+                abs(row.moment),
+                abs(row.shear),
+            )
+            exhausted = result.capacity == 0 and not result.passed
+            if not math.isfinite(result.utilization) and not exhausted:
+                raise ValueError("non-finite utilization")
+            sample = Sample(row.section, row.grade, row.moment, row.shear, result)
+            rows.append(ScheduleRow(row.line, row.key, sample))
+        except (ValueError, KeyError, ArithmeticError, InvalidOperation) as error:
+            raise ValueError(f"{path}:{row.line}: {error}") from error
     return rows
 
 

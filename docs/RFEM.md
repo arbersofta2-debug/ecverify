@@ -172,3 +172,27 @@ a successful run. Avoid concurrent imports into the same directory.
 - `N`, `Vy`, `MT`, and `Mz` must be explicitly zero on every imported detail row.
 - Lateral-torsional buckling, flexural/torsional buckling, member stability, load combination generation, deflections, connections, and fabrication detailing are **outside** this workflow.
 - Coverage verification confirms only that the rows declared in `scope.json` exist; always verify `scope.json` and `mapping.json` independently against the structural analysis plan.
+
+## Trace revision changes
+
+After a successful import, run the following in the same working folder.
+
+```sh
+ecverify diff imported/A.csv imported/B.csv --rfem --forces --format json
+```
+
+Read `rfem_members` for affected RFEM numbers by side. For each finding use `lines_b` to look up the string line number under `source_by_line.B` and locate the file, source row, member and case. The same applies to A. Add paired `--scope-a` and `--scope-b` for coverage in this report. Without them coverage displays as unchecked.
+
+Keep each original A.csv or B.csv beside its receipt, audit.json and mapping_audit.csv. The command checks those files against the receipt. This detects accidental edits. It cannot authenticate the exporter or verify the physical model, case identity or actual local axes. Conflicting recorded axes or signs block force comparisons for the affected case and produce exit 2 with `--forces`. Manually confirm correspondence even when declarations agree.
+
+### Compare a resize or changed RFEM number
+
+A paired manifest shares member metadata. Use two independent manifests when the section, grade, number or expected scope differs. Set `"revisions": ["A"]` in the first and `"revisions": ["B"]` in the second. Keep only the relevant tables in each, provide a verified preview per member on each side and use separate output folders. Reference the matching scope from each manifest. Keep the same verified schedule mark for a continuing beam, even if its source number changed.
+
+```sh
+ecverify import-rfem --manifest mapping-A.json --out first
+ecverify import-rfem --manifest mapping-B.json --out second
+ecverify diff first/A.csv second/B.csv --rfem --scope-a scope-A.json --scope-b scope-B.json
+```
+
+A synthetic test changes B02 from member 1 to 12 and IPE 300 to IPE 330. Expect `rfem_number_changed` and `section_changed`. Add `--map` for documented schedule mark changes. Use only successful imports from the intended revisions. Never alter the audit or force an import to match a changed model. See [the next RFEM experiment](RFEM_WORKFLOWS.md).

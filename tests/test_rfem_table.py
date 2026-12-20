@@ -86,9 +86,7 @@ def build_rfem_beam_tsv(
             # On the final global summary row (include_middle_sep=True), RFEM 6.14 omits the
             # trailing 10th empty cell tab, producing 9 tab-separated fields on line 44.
             if not include_middle_sep:
-                lines.append(
-                    "\t".join([" ", " ", " ", z5, z5, v_pos, z5, m_peak, z5, footer_desc])
-                )
+                lines.append("\t".join([" ", " ", " ", z5, z5, v_pos, z5, m_peak, z5, footer_desc]))
                 lines.append("\t".join([" ", " ", " ", z5, z5, v_neg, z5, z5, z5, footer_desc]))
             else:
                 lines.append("\t".join([" ", " ", " ", z5, z5, v_pos, z5, m_peak, z5, " "]))
@@ -335,9 +333,7 @@ def test_unit_conversion_mm_n_nm_and_wrong_unit_rejection(
     bad_manifest["units"]["moment"] = "kNm"
     bad_m_path = tmp_path / "bad-units.json"
     bad_m_path.write_text(json.dumps(bad_manifest, indent=2), encoding="utf-8")
-    code = main(
-        ["import-rfem", "--manifest", str(bad_m_path), "--out", str(tmp_path / "out-bad")]
-    )
+    code = main(["import-rfem", "--manifest", str(bad_m_path), "--out", str(tmp_path / "out-bad")])
     assert code == 2
     assert "preview" in capsys.readouterr().err.lower()
 
@@ -386,9 +382,8 @@ def test_second_member_boundary_blank_force_duplicate_station_and_nonzero_unsupp
     assert "second member" in capsys.readouterr().err.lower()
 
     # 2. Second member concatenated directly without summary block (station resets 6.000 -> 0.000)
-    direct_concat = (
-        build_rfem_beam_tsv(54, include_summary_footer=False)
-        + build_rfem_beam_tsv(30, include_summary_footer=False)
+    direct_concat = build_rfem_beam_tsv(54, include_summary_footer=False) + build_rfem_beam_tsv(
+        30, include_summary_footer=False
     )
     b2_path.write_text(direct_concat, encoding="utf-8")
     code_2 = main(["import-rfem", "--manifest", str(manifest_path), "--out", str(tmp_path / "o2")])
@@ -648,9 +643,7 @@ def test_review_hardening_extrema_forces_cross_rev_nodes_and_stale_cleanup(
     (tmp_path / "exports" / "B_LC1.txt").write_text(
         build_rfem_beam_tsv(42, start_node="2", end_node="1"), encoding="utf-8"
     )
-    b2_path.write_text(
-        build_rfem_beam_tsv(54, start_node="2", end_node="1"), encoding="utf-8"
-    )
+    b2_path.write_text(build_rfem_beam_tsv(54, start_node="2", end_node="1"), encoding="utf-8")
     rc_h2 = main(["import-rfem", "--manifest", str(no_nodes_path), "--out", str(tmp_path / "h2")])
     assert rc_h2 == 2
     assert "across revisions" in capsys.readouterr().err.lower()
@@ -765,3 +758,70 @@ def test_invalid_length_metadata_blocks_import(tmp_path, length, capsys):
         table.write_text(table.read_text().replace("6.000 m", length))
     assert main(["import-rfem", "--manifest", str(path), "--out", str(tmp_path / "out")]) == 2
     assert "length" in capsys.readouterr().err.lower()
+
+
+def test_revision_trace(tmp_path, capsys):
+    manifest, scope = write_pilot_workspace(tmp_path)
+    out = tmp_path / "out"
+    assert main(["import-rfem", "--manifest", str(manifest), "--out", str(out)]) == 0
+    capsys.readouterr()
+    args = [
+        "diff",
+        str(out / "A.csv"),
+        str(out / "B.csv"),
+        "--rfem",
+        "--forces",
+        "--scope-a",
+        str(scope),
+        "--scope-b",
+        str(scope),
+        "--format",
+        "json",
+    ]
+    assert main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["rfem_members"] == {"A": ["1"], "B": ["1"]}
+    assert report["counts"] == {"forces_changed": 13}
+    assert report["source_by_line"]["B"]["21"]["source_line"] == "7"
+    other = tmp_path / "other"
+    data = json.loads(manifest.read_text())
+    axes = data["members"][0]["axes"]
+    del axes["start_node"], axes["end_node"]
+    manifest.write_text(json.dumps(data))
+    assert main(["import-rfem", "--manifest", str(manifest), "--out", str(other)]) == 0
+    capsys.readouterr()
+    assert main([*args[:2], str(other / "B.csv"), *args[3:]]) == 2
+    assert json.loads(capsys.readouterr().out)["counts"] == {"convention_changed": 2}
+    with (out / "mapping_audit.csv").open("a") as file:
+        file.write("edited")
+    assert main(args) == 2
+
+
+def test_independent_rfem_resize(tmp_path, capsys):
+    schedules = []
+    for side in "AB":
+        root = tmp_path / side
+        path, _ = write_pilot_workspace(root)
+        spec = json.loads(path.read_text())
+        spec["revisions"] = [side]
+        spec["tables"] = [r for r in spec["tables"] if r["revision"] == side]
+        if side == "A":
+            spec["tables"][0]["preview"] = dict(
+                x_m="1.5", raw_my="141.75", raw_vz="63", mapped_my_knm="-141.75", mapped_vz_kn="63"
+            )
+        if side == "B":
+            spec["members"][0]["section"] = "IPE 330"
+            spec["members"][0]["source_member"] = "12"
+            for row in spec["tables"]:
+                row["source_member"] = "12"
+                data = root / row["path"]
+                data.write_text(data.read_text().replace("IPE 300", "IPE 330"))
+        path.write_text(json.dumps(spec))
+        out = root / "imported"
+        assert main(["import-rfem", "--manifest", str(path), "--out", str(out)]) == 0
+        schedules.append(str(out / f"{side}.csv"))
+    capsys.readouterr()
+    assert main(["diff", *schedules, "--rfem", "--format", "json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["counts"] == {"section_changed": 1, "rfem_number_changed": 1}
+    assert report["rfem_members"] == {"A": ["1"], "B": ["12"]}

@@ -1,13 +1,32 @@
 # ecverify
 
-Run selected Eurocode checks in Python, trace the inputs and calculations, and export printable HTML calculation sheets, with no runtime dependencies.
+**Compare two steel beam revisions and see which members to reopen in Dlubal RFEM 6.** Find a resized section, a missing load case or a changed force and trace it to the source row.
+
+## What you install
+
+ecverify is a Python library and the `ecverify` command for your terminal. It runs offline with Python 3.10 or newer and has no runtime dependencies. You can also run selected Eurocode checks and generate printable calculation sheets.
+
+- **Input** — Two steel schedules in the [CSV format](integrations/review/README.md), or supported RFEM 6 English tab-separated tables with a mapping file. Each table covers one member and one static case.
+- **Output** — A list of changes in text or JSON. With audited RFEM imports you also get RFEM member numbers and source rows. The separate numerical review can write an HTML report.
+- **Limits** — The package runs outside RFEM. It cannot open `.rf6` models or edit them. You confirm case identity, units and local axes. An inventory comparison gives no structural approval.
 
 [![CI](docs/assets/badge-ci.png)](https://github.com/arbersofta2-debug/ecverify/actions/workflows/ci.yml)
 [![PyPI](docs/assets/badge-pypi.png)](https://pypi.org/project/ecverify/)
 [![MIT license](docs/assets/badge-mit.png)](LICENSE)
 [![Live playground](docs/assets/badge-playground.png)](https://arbersofta2-debug.github.io/ecverify/)
 
-## Check coverage and compare steel revisions in 0.8.0
+## Find changed steel members in 0.9.0
+
+From the source folder, install the local version and run the included example. The sample files are in the repository and source archive. A wheel installation contains the library and command only.
+
+```sh
+python -m pip install .
+ecverify diff examples/diff-A.csv examples/diff-B.csv
+```
+
+Expect four findings. B02 changes from IPE 300 to IPE 330 and loses ULS-2. B01 appears only in A and B03 only in B. Exit 1 means differences were found. [Compare separate scopes or map confirmed renumberings](integrations/review/README.md#inventory-comparison). For [Dlubal RFEM 6](docs/RFEM.md), use `--rfem --forces` on promoted schedules to get changed RFEM numbers and signed force pairs. See [RFEM workflows and next steps](docs/RFEM_WORKFLOWS.md).
+
+## Check coverage and compare steel revisions
 
 Before comparing two structural analysis revisions, verify that neither export omitted a declared member, load combination, or station—including omissions shared by both files—and then compare signed forces side by side:
 
@@ -33,6 +52,7 @@ ecverify import-rfem --manifest mapping.json --out imported
 
 | Command | Purpose | Exit `0` | Exit `1` | Exit `2` |
 | --- | --- | --- | --- | --- |
+| `ecverify diff` | List changes and optional signed force pairs | No observed differences | Differences found | Invalid input, incomplete scope or blocked force comparison |
 | `ecverify import-rfem` | Convert RFEM 6 TSV tables via manifest, check preview & scope coverage, write normalized CSVs + audit files | Tables imported, coverage complete, outputs promoted | *Not used* | Invalid input/layout, preview mismatch, or incomplete coverage |
 | `ecverify coverage` | Check baseline `A.csv` and revised `B.csv` against an independent `scope.json` (no structural verdict) | Every declared member, case, and station present without extras or duplicates | *Not used* | Missing, unexpected, or duplicate rows, or invalid CSV/scope |
 | `ecverify review` | Compare paired EN 1993-1-1:2005 `major-y` bending & shear checks across `A.csv` and `B.csv` | All supplied `B` rows are within checked limits (`WITHIN` / `RESOLVED`) | At least one member exceeds checked limits in `B` (`NEW` / `OPEN`) | Invalid CSV, unmatched keys, section change, or output error |

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ecverify"
-version = "0.8.0"
-description = "Zero-dependency, National-Annex-aware Eurocode structural verification and calculation trace engine for Python."
+version = "0.9.0"
+description = "Compare Dlubal RFEM 6 steel beam exports offline and run selected Eurocode checks with a Python library and command-line tool."
 readme = "docs/PYPI.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -15,6 +15,9 @@ authors = [
 ]
 keywords = [
     "eurocode",
+    "dlubal",
+    "rfem",
+    "structural-analysis",
     "civil-engineering",
     "structural-engineering",
     "en1990",
@@ -55,6 +58,8 @@ dev = [
 ecverify = "ecverify.cli:main"
 
 [project.urls]
+"RFEM guide" = "https://github.com/arbersofta2-debug/ecverify/blob/main/docs/RFEM.md"
+"Revision examples" = "https://github.com/arbersofta2-debug/ecverify/tree/main/integrations/review"
 Homepage = "https://github.com/arbersofta2-debug/ecverify"
 Repository = "https://github.com/arbersofta2-debug/ecverify"
 Issues = "https://github.com/arbersofta2-debug/ecverify/issues"
@@ -67,10 +72,10 @@ packages = ["src/ecverify"]
 include = [
     "/src/ecverify", "/tests", "/examples/*.py", "/examples/sample_project.json",
     "/examples/sample_forces.csv", "/examples/review-A.csv", "/examples/review-B.csv",
-    "/examples/review-scope.json",
+    "/examples/review-scope.json", "/examples/diff-*.csv", "/examples/diff-*.json",
     "/integrations/review/*.py",
     "/integrations/review/requirements.txt", "/integrations/review/README.md",
-    "/docs/PYPI.md", "/docs/VALIDATION.md", "/docs/RFEM.md", "/README.md", "/CHANGELOG.md",
+    "/docs/PYPI.md", "/docs/VALIDATION.md", "/docs/RFEM.md", "/docs/RFEM_WORKFLOWS.md", "/README.md", "/CHANGELOG.md",
     "/LICENSE", "/pyproject.toml",
 ]
 exclude = ["*.rf6*", "*.rs9*", "*.tsv", "*.xlsx", "*.dxf", "*.html", "**/__pycache__"]
