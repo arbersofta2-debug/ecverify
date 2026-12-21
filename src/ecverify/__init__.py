@@ -1,6 +1,6 @@
 """Offline RFEM 6 steel revision comparisons and selected Eurocode checks."""
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 from ecverify.annex import compare_national_annexes
 from ecverify.batch import get_batch_json_schema, run_batch_spec

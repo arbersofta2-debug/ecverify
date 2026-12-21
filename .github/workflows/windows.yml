@@ -1,0 +1,29 @@
+name: Windows desktop
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "src/ecverify/**"
+      - ".github/workflows/windows.yml"
+      - "pyproject.toml"
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - run: python -m pip install -e ".[dev]" -r desktop/requirements.txt
+      - run: python -m ruff check desktop
+      - run: python -m pytest desktop
+      - run: python desktop/package_windows.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ecverify-windows-x64
+          path: dist/windows/*.exe
+          if-no-files-found: error

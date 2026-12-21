@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ecverify"
-version = "0.9.0"
+version = "0.10.0"
 description = "Compare Dlubal RFEM 6 steel beam exports offline and run selected Eurocode checks with a Python library and command-line tool."
 readme = "docs/PYPI.md"
 license = "MIT"

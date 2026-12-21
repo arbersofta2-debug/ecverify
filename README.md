@@ -2,7 +2,11 @@
 
 **Compare two steel beam revisions and see which members to reopen in Dlubal RFEM 6.** Find a resized section, a missing load case or a changed force and trace it to the source row.
 
-## What you install
+## Windows desktop preview (0.10.0)
+
+Open the portable Windows x64 app and select **Try sample project**, or drop two folders of supported RFEM 6 TXT or TSV files. Confirm the suggested member and case labels, compare signed My and Vz at matching stations and save the full PDF with source rows. The app works offline with its own runtime. See the [Windows guide](desktop/README.md) for the exact table layout, limits and build steps.
+
+## What pip installs
 
 ecverify is a Python library and the `ecverify` command for your terminal. It runs offline with Python 3.10 or newer and has no runtime dependencies. You can also run selected Eurocode checks and generate printable calculation sheets.
 

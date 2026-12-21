@@ -57,6 +57,8 @@ Implemented [inventory comparison](../integrations/review/README.md#inventory-co
 
 ## 0.10 — Reduce RFEM export and mapping work
 
+The [Windows preview](../desktop/README.md) accepts folders of saved single-member, single-case tables and suggests pairings from filenames. Test it alongside the CLI with fresh exports. Record time to first comparison, incorrect matches, missed files and whether another engineer can trace each PDF finding.
+
 Follow the [RFEM pilot and acceptance tests](RFEM_WORKFLOWS.md). Test the existing two-manifest workflow on a fresh RFEM resize and measure preparation time before expanding automation.
 
 ## Deferred — Compare the current schedule with AutoCAD

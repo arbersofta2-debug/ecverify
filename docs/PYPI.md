@@ -4,6 +4,8 @@
 
 ## What pip installs
 
+The Windows desktop app is packaged separately. This install provides the library and command line only.
+
 You get a Python library and the `ecverify` command for your terminal. Both run offline with Python 3.10 or newer and no runtime dependencies. You can review saved files without running Dlubal RFEM. The package runs outside RFEM and cannot open or modify `.rf6` models.
 
 ```sh
