@@ -4,7 +4,11 @@
 
 ## Windows desktop preview (0.10.0)
 
-Open the portable Windows x64 app and select **Try sample project**, or drop two folders of supported RFEM 6 TXT or TSV files. Confirm the suggested member and case labels, compare signed My and Vz at matching stations and save the full PDF with source rows. The app works offline with its own runtime. See the [Windows guide](desktop/README.md) for the exact table layout, limits and build steps.
+[**Download for Windows x64 (.exe, 38 MB)**](https://github.com/arbersofta2-debug/ecverify/releases/download/v0.10.0/ecverify-0.10.0-win64.exe) · [Illustrated guide](https://github.com/arbersofta2-debug/ecverify/blob/v0.10.0/desktop/README.md) · [Sample PDF](https://github.com/arbersofta2-debug/ecverify/releases/download/v0.10.0/example.pdf)
+
+**No Python installation or code required.** Open the portable Windows x64 app and select **Try sample project**, or drop two folders of supported RFEM 6 TXT or TSV files. Confirm the suggested member and case labels, compare signed My and Vz at matching stations and save the full PDF with source rows. The app works offline with its own runtime. See the [Windows guide](desktop/README.md) for the exact table layout, limits and build steps.
+
+![ecverify results sorted by largest change in My, with the original RFEM rows](desktop/results.png)
 
 ## What pip installs
 

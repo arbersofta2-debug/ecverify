@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "ecverify"
 version = "0.10.0"
-description = "Compare Dlubal RFEM 6 steel beam exports offline and run selected Eurocode checks with a Python library and command-line tool."
+description = "Compare Dlubal RFEM 6 steel beam exports offline. Download the Windows app without Python or use the Python library and CLI."
 readme = "docs/PYPI.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -58,6 +58,8 @@ dev = [
 ecverify = "ecverify.cli:main"
 
 [project.urls]
+"Windows app" = "https://github.com/arbersofta2-debug/ecverify/releases/tag/v0.10.0"
+"Desktop guide" = "https://github.com/arbersofta2-debug/ecverify/blob/v0.10.0/desktop/README.md"
 "RFEM guide" = "https://github.com/arbersofta2-debug/ecverify/blob/main/docs/RFEM.md"
 "Revision examples" = "https://github.com/arbersofta2-debug/ecverify/tree/main/integrations/review"
 Homepage = "https://github.com/arbersofta2-debug/ecverify"

@@ -1,12 +1,25 @@
 # ecverify Desktop 0.10.0 for Windows x64
 
-Open **ecverify-0.10.0-win64.exe**. The portable application bundles its runtime and works offline. No Python setup, administrator rights, RFEM connection or mapping files are needed. Allow a few seconds for first launch.
+[**Download ecverify-0.10.0-win64.exe**](https://github.com/arbersofta2-debug/ecverify/releases/download/v0.10.0/ecverify-0.10.0-win64.exe) · [View the sample PDF](https://github.com/arbersofta2-debug/ecverify/releases/download/v0.10.0/example.pdf) · [Checksums and notices](https://github.com/arbersofta2-debug/ecverify/releases/tag/v0.10.0)
 
-## Try the example
+Save the EXE and double-click it. The source archives are for developers. This preview is unsigned. If your office blocks unsigned software, ask IT to review the release and its SHA-256 checksum before running it.
+The portable application bundles its runtime and works offline. No Python setup, administrator rights, RFEM connection or mapping files are needed. Allow a few seconds for first launch.
 
-Click **Try sample project**, confirm the sample settings, then click **Compare revisions**. The eight synthetic files cover two members and two cases in each revision. Expect 48 paired stations and 24 changes. Sort by **Largest |Δ My|**. Beam B02, LC2 at 3 m changes from 162 to 243 kN·m. Desktop retains the original signs. The earlier CLI example explicitly reversed My in its manifest.
+## 1. Load the built-in project
 
-## Compare your own files
+Click **Try sample project**. The eight synthetic tables cover two members and two cases per revision. Look for **4 pairs** and **0 one-sided**. Tick the confirmation box at the lower left to enable **Compare revisions**, then click it.
+
+![Four matched pairs with editable member and case labels and confirmation box](inputs.png)
+
+## 2. Trace a change to its source
+
+Expect 48 paired stations and 24 changes. Sort by **Largest |Δ My|**. Beam B02, LC2 at 3 m changes from 162 to 243 kN·m. Desktop retains the original signs. The earlier CLI example explicitly reversed My in its manifest.
+
+![Sample results with B02 LC2 at the top and row numbers at the right](results.png)
+
+Select the first result. **Rows A / B** reads **7 / 7**. Open row 7 in each of the two files named below the table to check the values. Choose **Save full PDF** to share the comparison, then **Edit inputs** and **Reset** to leave the sample.
+
+## 3. Compare your own files
 
 1. In RFEM 6.14, open **Results by Member → Internal Forces**. Select one member and one static load case. Copy the ten data columns without headings, including the end nodes, all stations and the section description with length. Use the English layout, decimal points and m, kN, kN·m. Save each table as UTF-8 tab-separated TXT or TSV. See [a sample](demo/A/B02_A_LC2.txt).
 2. Save the first revision in one folder and the second in another. Use the same member mark and case in both, such as `B02_LC2.tsv`. Optional A/B markers also work, for example `A_B02_LC2.txt` and `B02_B_LC2.txt`.
@@ -21,6 +34,15 @@ Click **Try sample project**, confirm the sample settings, then click **Compare 
 - **Section** flags a profile change. **Blocked** means length or ordered end node IDs differ. Forces are skipped for that pair.
 - This is a file comparison. A shared omission, silently rotated local axes, incorrect units or mislabeled cases can go undetected. The CLI retains its separate independent scope and preview checks. Desktop does not run structural resistance checks or approve a design.
 - Accepted profiles follow the ecverify section catalog. N, Vy, MT and Mz must be zero. Multiple members and cases are imported as separate tables in a batch. Combined result blocks, Excel sheets, envelopes, other export layouts and binary RF6 models are unsupported.
+
+## If a comparison stalls
+
+| What you see | What to check |
+| --- | --- |
+| Compare button disabled | Load both sides, fill blank member and case cells, then reconfirm after editing. |
+| Unexpected one-sided pair | Compare both filenames and case labels. Correct a typo only after checking the original RFEM tables. |
+| Batch skipped | Fix the named file and drop the batch again. Check tabs, decimal points, end nodes and units against the sample. |
+| Zero changed stations | Inspect the flags and paired count. Check the expected member and case list independently. |
 
 ## Developer build
 

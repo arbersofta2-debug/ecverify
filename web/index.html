@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ecverify — RFEM 6 revision review and Eurocode playground</title>
-  <meta name="description" content="Explore Eurocode examples and learn how to compare Dlubal RFEM 6 steel beam exports offline with the ecverify Python package.">
+  <meta name="description" content="Download ecverify for Windows x64. Compare Dlubal RFEM 6 steel beam exports offline and save a PDF. No Python setup required.">
   <style>
     :root { --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --brand:#1d4ed8; --pass:#16a34a; --fail:#dc2626; }
     * { box-sizing:border-box; }
@@ -41,7 +41,8 @@
   <div class="topbar">
     <h1>ecverify <span class="pill">Interactive Eurocode Playground</span></h1>
     <div class="actions">
-      <a class="btn" href="review/review.html">Compare steel revisions</a>
+      <a class="btn" href="https://github.com/arbersofta2-debug/ecverify/releases/download/v0.10.0/ecverify-0.10.0-win64.exe">Download Windows app · 38 MB</a>
+      <a class="btn" href="review/review.html">View web example</a>
       <a class="btn" href="review/review-B.dxf" download>Teaching DXF</a>
       <a class="btn" href="report.html">View Full Multi-Eurocode SVG Report →</a>
       <a class="btn" href="https://pypi.org/project/ecverify/" target="_blank" rel="noopener">Get the Python package</a>
@@ -52,11 +53,14 @@
 
   <section style="max-width:72rem;margin:1rem auto;padding:0 1.25rem">
     <h2>Which beams changed in RFEM 6?</h2>
+    <p><strong>Windows x64 · No Python required.</strong> Open ecverify 0.10.0 and click <strong>Try sample project</strong>.
+    Or drop two folders of English TXT or TSV tables, one member and static case per file. Check the labels, compare My and Vz and save a PDF.
+    <a href="https://github.com/arbersofta2-debug/ecverify/blob/v0.10.0/desktop/README.md">Follow the illustrated guide</a> · <a href="https://github.com/arbersofta2-debug/ecverify/releases/download/v0.10.0/example.pdf">Sample PDF</a></p>
+    <a href="https://github.com/arbersofta2-debug/ecverify/blob/v0.10.0/desktop/README.md"><img src="https://raw.githubusercontent.com/arbersofta2-debug/ecverify/v0.10.0/desktop/results.png" alt="Sample comparison with changed forces and source rows" style="width:100%;max-width:54rem;height:auto"></a>
+    <h3>Python library and CLI</h3>
     <p>Install <strong>ecverify</strong> for a Python library and an offline command-line tool.
     Compare two steel CSV schedules or import supported Dlubal RFEM 6 tables, one member and static case per file.
     Get changed member numbers, signed force pairs and source rows from audited imports.</p>
-    <p>The separate Windows x64 desktop preview lets you drag in two folders of supported RFEM tables,
-    check member and case labels and save a PDF without installing Python.</p>
     <p>Use Python 3.10 or newer. The tool runs outside RFEM and cannot open or change .rf6 models.
     <a href="https://github.com/arbersofta2-debug/ecverify#find-changed-steel-members-in-090">Try the four-change example</a>
     · <a href="https://github.com/arbersofta2-debug/ecverify/blob/main/docs/RFEM.md">RFEM export guide</a></p>
