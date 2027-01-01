@@ -30,7 +30,7 @@ jobs:
           ecverify batch examples/sample_project.json --html _site/report.html
           ecverify schema > _site/schema.json
       - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
